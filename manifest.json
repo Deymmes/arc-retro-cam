@@ -1,0 +1,9 @@
+{
+  "name": "ARC // 79 Retro Cam",
+  "short_name": "ARC 79 Cam",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#11100f",
+  "theme_color": "#11100f",
+  "orientation": "portrait"
+}
