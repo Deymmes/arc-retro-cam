@@ -1,16 +1,18 @@
 :root {
   --black: #000000;
-  --glass: rgba(28, 28, 30, 0.62);
-  --glass-strong: rgba(20, 19, 18, 0.88);
+  --glass: rgba(24, 24, 26, 0.62);
+  --glass-strong: rgba(18, 18, 20, 0.9);
   --glass-border: rgba(255, 255, 255, 0.14);
   --panel-2: rgba(255, 255, 255, 0.1);
   --text: #ffffff;
-  --muted: rgba(255, 255, 255, 0.62);
+  --muted: rgba(255, 255, 255, 0.64);
   --amber: #f0a830;
+  --cyan-guide: #38bdf8;
   --ig-blue: #4c6ef5;
   --red: #ff3b30;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --kb-offset: 0px;
 }
 
 * {
@@ -40,7 +42,7 @@ select {
   -webkit-user-select: text;
 }
 
-/* Main 2-part vertical Instagram shell: Rounded Media Card + Solid Black Bottom Bar */
+/* Main 2-Part Instagram Shell: Rounded Media Card + Solid Black Bottom Bar */
 .ig-shell {
   width: 100vw;
   height: 100dvh;
@@ -63,22 +65,23 @@ select {
   }
 }
 
-/* Screen Visibility Toggle (Camera vs Editor) */
+/* Screen Visibility Toggle */
 .ig-shell[data-screen="camera"] .editor-back-btn,
 .ig-shell[data-screen="camera"] .editor-right-rail,
 .ig-shell[data-screen="camera"] .quick-caption-hint,
 .ig-shell[data-screen="camera"] .editor-bottom-bar,
-.ig-shell[data-screen="camera"] .floating-video-bar {
+.ig-shell[data-screen="camera"] .floating-video-bar,
+.ig-shell[data-screen="camera"] .editor-effects-overlay {
   display: none !important;
 }
 
 .ig-shell[data-screen="editor"] .cam-top-bar,
-.ig-shell[data-screen="editor"] .cam-capture-area,
+.ig-shell[data-screen="editor"] .shutter-carousel-area,
 .ig-shell[data-screen="editor"] .cam-bottom-bar {
   display: none !important;
 }
 
-/* Rounded Media Viewport (Instagram Card) */
+/* Rounded Media Viewport */
 .media-card {
   position: relative;
   flex: 1;
@@ -109,7 +112,7 @@ select {
   background: #fff;
   opacity: 0;
   pointer-events: none;
-  z-index: 15;
+  z-index: 18;
   transition: opacity 0.22s ease-out;
 }
 
@@ -122,8 +125,8 @@ select {
 .export-progress {
   position: absolute;
   inset: 0;
-  z-index: 30;
-  background: rgba(0, 0, 0, 0.55);
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.58);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -138,7 +141,7 @@ select {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(20, 20, 20, 0.92);
+  background: rgba(20, 20, 20, 0.94);
   border: 1px solid var(--amber);
   padding: 12px 18px;
   border-radius: 999px;
@@ -147,12 +150,12 @@ select {
   color: #fff;
 }
 
-/* Drag Snap Guides */
+/* Drag Snap Guides + Bottom Circular Trash Drop Zone (Instagram 0:18 & 1:18) */
 .drag-overlay {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 4;
+  z-index: 16;
 }
 
 .drag-overlay[hidden],
@@ -166,14 +169,45 @@ select {
   bottom: 0;
   left: 50%;
   width: 1.5px;
-  background: rgba(240, 168, 48, 0.85);
+  background: var(--cyan-guide);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
 }
 
-.drag-box {
+.trash-zone {
   position: absolute;
-  border: 1.5px dashed rgba(240, 168, 48, 0.92);
-  border-radius: 8px;
-  background: rgba(240, 168, 48, 0.08);
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.trash-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+.trash-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.trash-circle.hot {
+  transform: scale(1.24);
+  background: rgba(255, 59, 48, 0.88);
+  border-color: #fff;
 }
 
 /* Empty State */
@@ -235,7 +269,7 @@ select {
 }
 
 /* ============================================================
-   SCREEN 1: CAMERA OVERLAYS (Minimal & Clean)
+   SCREEN 1: CAMERA (Minimal, Clean + Integrated Shutter Carousel)
    ============================================================ */
 .cam-top-bar {
   position: absolute;
@@ -247,20 +281,13 @@ select {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
 .cam-top-left {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.cam-style-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
 
 .clean-icon-btn {
@@ -303,7 +330,7 @@ select {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 59, 48, 0.9);
+  background: rgba(255, 59, 48, 0.92);
   padding: 5px 12px;
   border-radius: 999px;
   font-family: var(--mono);
@@ -324,158 +351,155 @@ select {
   animation: pulse 0.85s infinite;
 }
 
-/* Camera Capture Area (Bottom of Rounded Preview — Filter Bubbles + Big Shutter) */
-.cam-capture-area {
+/* Integrated Shutter-Ring Carousel (Instagram Video 0:02–0:11) */
+.shutter-carousel-area {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: 12px;
   z-index: 12;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 28px 0 14px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 100%);
+  padding: 20px 0 4px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 100%);
   transition: opacity 0.18s ease;
 }
 
-.cam-capture-area.sheet-open {
+.shutter-carousel-area.sheet-open {
   opacity: 0;
   pointer-events: none;
 }
 
-.filter-carousel {
+.shutter-track-wrap {
+  position: relative;
   width: 100%;
+  height: 84px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  overflow-x: auto;
-  padding: 2px 18px;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
 }
 
-.filter-carousel::-webkit-scrollbar {
+.bubble-track {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  overflow-x: auto;
+  padding-inline: calc(50% - 31px);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bubble-track::-webkit-scrollbar {
   display: none;
 }
 
 .filter-bubble {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: none;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
   border: none;
   padding: 0;
-  cursor: pointer;
-  color: #fff;
+  background: transparent;
   flex-shrink: 0;
   scroll-snap-align: center;
-  transition: transform 0.14s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: pan-x;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+  opacity: 0.78;
+  transform: scale(0.84);
 }
 
-.filter-bubble:active {
-  transform: scale(0.92);
+.filter-bubble.active {
+  opacity: 1;
+  transform: scale(1.04);
 }
 
-.bubble-ring {
-  width: 48px;
-  height: 48px;
+.bubble-swatch {
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  padding: 2.5px;
   border: 2px solid rgba(255, 255, 255, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-
-.filter-bubble.active .bubble-ring {
-  border-color: #fff;
-  transform: scale(1.12);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
-}
-
-.bubble-swatch {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-}
-
-.bubble-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.78);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
-.filter-bubble.active .bubble-label {
-  color: #fff;
+.filter-bubble.is-none .bubble-swatch {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #141414;
+  text-shadow: none;
+  font-size: 18px;
 }
 
-/* Iconic Instagram Shutter */
-.ig-shutter {
-  position: relative;
-  width: 74px;
-  height: 74px;
+/* When "Sem efeito" is centered in Camera mode, it looks like Instagram's iconic pure white shutter! */
+.shutter-carousel-area .filter-bubble.is-none.active .bubble-swatch {
+  font-size: 0;
+  border-color: #fff;
+}
+
+/* Center Fixed White Shutter Ring sitting cleanly over the center bubble */
+.ig-center-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  height: 78px;
   border-radius: 50%;
   background: transparent;
   border: none;
   padding: 0;
-  cursor: pointer;
+  pointer-events: none; /* Lets horizontal swiping pass through cleanly! */
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none;
 }
 
-.ig-shutter-ring {
+.ring-border {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 4px solid #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
   transition: transform 0.16s ease, border-color 0.16s ease;
 }
 
-.ig-shutter-core {
-  width: 58px;
-  height: 58px;
+.ring-rec-dot {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #fff;
-  transition: transform 0.14s ease, background 0.16s ease, border-radius 0.16s ease;
-}
-
-.ig-shutter:active .ig-shutter-core {
-  transform: scale(0.88);
-}
-
-.ig-shutter.video-mode .ig-shutter-core {
   background: var(--red);
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
-.ig-shutter.recording .ig-shutter-ring {
+.ig-center-ring.video-mode .ring-border {
   border-color: var(--red);
-  transform: scale(1.12);
-  animation: ringPulse 1.1s infinite;
 }
 
-.ig-shutter.recording .ig-shutter-core {
-  background: var(--red);
-  border-radius: 10px;
-  transform: scale(0.48);
+.ig-center-ring.recording .ring-border {
+  border-color: var(--red);
+  transform: scale(1.14);
+  animation: ringPulse 1.05s infinite;
+}
+
+.ig-center-ring.recording .ring-rec-dot {
+  opacity: 1;
+  transform: scale(1.5);
+  border-radius: 4px;
 }
 
 /* ============================================================
-   SCREEN 2: POST-CAPTURE EDITOR OVERLAYS (Exact Screenshot 2)
+   SCREEN 2: POST-CAPTURE EDITOR (Exact Video 0:13 & 1:21)
    ============================================================ */
 .editor-back-btn {
   position: absolute;
@@ -500,7 +524,7 @@ select {
   transform: scale(0.92);
 }
 
-/* Right-Side Vertical Tool Stack (Screenshot 2) */
+/* Expandable Right Tool Rail (Video 1:21–1:26) */
 .editor-right-rail {
   position: absolute;
   top: 14px;
@@ -508,7 +532,43 @@ select {
   z-index: 12;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+}
+
+.rail-item {
+  display: inline-flex;
+  align-items: center;
   gap: 10px;
+  background: none;
+  border: none;
+  padding: 0;
+  color: #fff;
+  cursor: pointer;
+}
+
+.rail-label {
+  display: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  background: rgba(0, 0, 0, 0.42);
+  padding: 4px 10px;
+  border-radius: 999px;
+  backdrop-filter: blur(8px);
+}
+
+.editor-right-rail.expanded .rail-label {
+  display: inline-block;
+}
+
+.editor-right-rail.expanded .rail-chevron {
+  transform: rotate(180deg);
+}
+
+.rail-chevron {
+  transition: transform 0.2s ease;
 }
 
 .ig-tool-circle {
@@ -520,23 +580,27 @@ select {
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   color: #fff;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  cursor: pointer;
-  padding: 0;
   transition: transform 0.14s ease, background 0.15s ease;
 }
 
-.ig-tool-circle:active {
-  transform: scale(0.92);
+.rail-item:active .ig-tool-circle {
+  transform: scale(0.9);
 }
 
-.ig-tool-circle.active-tool,
-.ig-tool-circle.holding {
+.rail-item.active-tool .ig-tool-circle,
+.rail-item.holding .ig-tool-circle {
   background: var(--amber);
   color: #14110e;
+}
+
+.rail-chevron-circle {
+  width: 34px;
+  height: 34px;
+  margin-right: 4px;
 }
 
 .splice-accent {
@@ -549,7 +613,7 @@ select {
   letter-spacing: -0.04em;
 }
 
-/* Quick "Adicione uma legenda..." bottom-left button (like Screenshot 2) */
+/* Quick Caption Bottom-Left Hint (Video 0:13) */
 .quick-caption-hint {
   position: absolute;
   left: 16px;
@@ -557,7 +621,7 @@ select {
   z-index: 11;
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.8);
   font-size: 14px;
   font-weight: 500;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
@@ -569,7 +633,7 @@ select {
   display: none;
 }
 
-/* Video Playback Scrubber in Editor */
+/* Video Scrubber in Editor */
 .floating-video-bar {
   position: absolute;
   left: 14px;
@@ -581,7 +645,6 @@ select {
   gap: 8px;
   background: var(--glass);
   backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border-radius: 999px;
   padding: 5px 10px;
 }
@@ -605,12 +668,294 @@ select {
   flex-shrink: 0;
 }
 
+/* Post-Capture Circular Effects Overlay (Video 1:28–1:33) */
+.editor-effects-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 22;
+  padding: 18px 0 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.86) 0%, rgba(0, 0, 0, 0.45) 68%, rgba(0, 0, 0, 0) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-effects-overlay[hidden] {
+  display: none;
+}
+
+.editor-effects-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.editor-effect-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.mini-cube-pill {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--amber);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.done-circle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* ============================================================
-   SOLID BLACK BOTTOM BAR (Screen 1 & Screen 2 — Instagram Style)
+   DIRECT ON-PHOTO TEXT EDITOR OVERLAY (Video 0:15–1:17)
+   ============================================================ */
+.text-editor-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.44);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.text-editor-overlay[hidden] {
+  display: none;
+}
+
+.text-confirm-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  border: none;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Iconic Instagram Left Vertical Tapered Font Size Slider */
+.ig-size-slider-wrap {
+  position: absolute;
+  left: 10px;
+  top: 22%;
+  width: 32px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 32;
+}
+
+.ig-size-taper {
+  position: absolute;
+  width: 14px;
+  height: 175px;
+  background: rgba(255, 255, 255, 0.48);
+  clip-path: polygon(10% 0%, 90% 0%, 58% 100%, 42% 100%);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.ig-size-vertical {
+  width: 180px;
+  height: 32px;
+  transform: rotate(-90deg);
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  margin: 0;
+}
+
+.ig-size-vertical::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+
+.ig-size-vertical::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  margin-top: -9px;
+}
+
+/* Live Direct-on-Photo Textarea */
+.direct-text-stage {
+  width: 100%;
+  padding: 0 46px 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.direct-text-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #f1ead8;
+  text-align: center;
+  font-size: 40px;
+  line-height: 1.15;
+  resize: none;
+  overflow: hidden;
+  padding: 8px 14px;
+  border-radius: 12px;
+  caret-color: #fff;
+}
+
+.direct-text-input::placeholder {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+/* Bottom Keyboard-Docked Text Toolbar */
+.text-editor-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(10px + var(--kb-offset));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px;
+}
+
+.strip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px;
+  scrollbar-width: none;
+}
+
+.strip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.strip-row[hidden] {
+  display: none;
+}
+
+.font-pill-btn {
+  background: rgba(20, 20, 22, 0.72);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.font-pill-btn.active {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+
+.text-color-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+}
+
+.text-color-dot.active {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff;
+}
+
+.text-tool-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 4px 0;
+}
+
+.text-icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(24, 24, 26, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.text-icon-btn.active {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #fff;
+}
+
+.rainbow-wheel {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: conic-gradient(#ff3b30, #ffd43b, #4cd964, #38bdf8, #a855f7, #ff3b30);
+  border: 2px solid #fff;
+}
+
+.bg-style-glyph {
+  font-weight: 800;
+  font-size: 15px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1.5px solid #fff;
+}
+
+.bg-style-glyph.filled-dark {
+  background: #000;
+  color: #fff;
+}
+
+.bg-style-glyph.filled-light {
+  background: #f1ead8;
+  color: #141414;
+}
+
+/* ============================================================
+   SOLID BLACK BOTTOM BAR (Screen 1 & Screen 2)
    ============================================================ */
 .ig-bottom-bar {
-  height: calc(74px + env(safe-area-inset-bottom));
-  padding: 0 22px env(safe-area-inset-bottom);
+  height: calc(72px + env(safe-area-inset-bottom));
+  padding: 0 18px env(safe-area-inset-bottom);
   background: var(--black);
   display: flex;
   align-items: center;
@@ -631,10 +976,20 @@ select {
   cursor: pointer;
 }
 
+.cam-bottom-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .mode-switcher {
   display: flex;
   align-items: center;
   gap: 20px;
+}
+
+.mode-switcher[hidden] {
+  display: none;
 }
 
 .mode-tab {
@@ -652,7 +1007,37 @@ select {
   color: #fff;
 }
 
-/* Screen 2 Bottom Action Pills (like "Seus stories" / "Amigos Pr..." / Blue ">") */
+.active-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: #1f1f21;
+  border-radius: 999px;
+  padding: 7px 12px 7px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.active-filter-pill[hidden] {
+  display: none;
+}
+
+.pill-clear-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Screen 2 Bottom Action Pills (Salvar + Compartilhar + Blue >) */
 .editor-bottom-bar {
   gap: 10px;
   padding: 0 14px env(safe-area-inset-bottom);
@@ -678,6 +1063,11 @@ select {
   background: #2c2c2e;
 }
 
+.share-pill-action {
+  background: #27272a;
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
 .ig-next-circle {
   width: 46px;
   height: 46px;
@@ -698,7 +1088,7 @@ select {
 }
 
 /* ============================================================
-   TRANSLUCENT BOTTOM SHEETS
+   COMPACT BOTTOM SHEETS (Ajustes & Áudio)
    ============================================================ */
 .bottom-sheet {
   position: absolute;
@@ -731,12 +1121,6 @@ select {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.sheet-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .sheet-title {
   font-family: var(--mono);
   font-size: 11px;
@@ -763,11 +1147,6 @@ select {
   overflow-y: auto;
 }
 
-.editor-carousel {
-  padding: 4px 2px;
-}
-
-/* Form Controls */
 .primary-btn {
   background: var(--amber);
   color: #14110e;
@@ -777,7 +1156,6 @@ select {
   font-family: var(--mono);
   font-weight: 700;
   font-size: 11px;
-  letter-spacing: 0.06em;
   cursor: pointer;
 }
 
@@ -786,16 +1164,11 @@ select {
   color: var(--amber);
   border: 1px solid var(--glass-border);
   border-radius: 8px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-}
-
-.danger-btn {
-  color: var(--red);
-  padding: 5px 9px;
 }
 
 .row-grid {
@@ -819,29 +1192,22 @@ select {
 .field label {
   font-family: var(--mono);
   font-size: 9px;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
-select,
-textarea {
+select {
   width: 100%;
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   border: 1px solid var(--glass-border);
   border-radius: 9px;
-  padding: 7px 9px;
+  padding: 8px 10px;
   font-size: 13px;
-  font-family: var(--sans);
 }
 
 select option {
   background: #1b1917;
   color: #fff;
-}
-
-textarea {
-  resize: none;
 }
 
 .slider-row {
@@ -870,107 +1236,15 @@ input[type="range"] {
   cursor: pointer;
 }
 
-.layers-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.layer-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  flex: 1;
-}
-
-.layer-pill {
+.chip {
   background: var(--panel-2);
-  color: var(--muted);
+  color: #fff;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   padding: 4px 10px;
   font-family: var(--mono);
   font-size: 10px;
   cursor: pointer;
-}
-
-.layer-pill.active {
-  color: #14110e;
-  background: var(--amber);
-  border-color: var(--amber);
-  font-weight: 600;
-}
-
-.layer-actions {
-  display: flex;
-  gap: 5px;
-}
-
-.color-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.color-swatches {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.color-dot {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  cursor: pointer;
-  padding: 0;
-}
-
-.color-dot.active {
-  border-color: var(--amber);
-  box-shadow: 0 0 0 2px rgba(240, 168, 48, 0.45);
-  transform: scale(1.1);
-}
-
-.color-picker-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px dashed var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--mono);
-  font-size: 13px;
-  color: #fff;
-  cursor: pointer;
-  background: var(--panel-2);
-}
-
-.preset-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.chip {
-  background: var(--panel-2);
-  color: #fff;
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 5px 10px;
-  font-family: var(--mono);
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.cube-hint {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  color: var(--muted);
 }
 
 .toggle-grid {
@@ -1015,8 +1289,8 @@ input[type="range"] {
 }
 
 @keyframes ringPulse {
-  0%, 100% { transform: scale(1.12); opacity: 1; }
-  50% { transform: scale(1.18); opacity: 0.72; }
+  0%, 100% { transform: scale(1.14); opacity: 1; }
+  50% { transform: scale(1.22); opacity: 0.72; }
 }
 
 @keyframes sheetUp {

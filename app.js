@@ -1,5 +1,5 @@
 /**
- * ARC // 79 Retro Film Cam — App Controller
+ * ARC // 79 Retro Film Cam — Exact 2-Stage Instagram Stories UX Controller
  */
 
 (function () {
@@ -28,13 +28,22 @@
   const btnCompareOrig = document.getElementById("btnCompareOrig");
   const btnFlipCam = document.getElementById("btnFlipCam");
   const btnBackToCam = document.getElementById("btnBackToCam");
-  const btnRetakePhoto = document.getElementById("btnRetakePhoto");
   const btnQuickCaption = document.getElementById("btnQuickCaption");
+  const btnOpenDirectText = document.getElementById("btnOpenDirectText");
+  const btnOpenEditorEffects = document.getElementById("btnOpenEditorEffects");
+  const btnCloseEditorEffects = document.getElementById("btnCloseEditorEffects");
+  const btnExpandRail = document.getElementById("btnExpandRail");
+  const editorRightRail = document.getElementById("editorRightRail");
+  const editorEffectsBar = document.getElementById("editorEffectsBar");
+  const editorEffectName = document.getElementById("editorEffectName");
+
   const mediaInput = document.getElementById("mediaInput");
   const mediaInputEmpty = document.getElementById("mediaInputEmpty");
   const cubeInput = document.getElementById("cubeInput");
-  const cubeStatus = document.getElementById("cubeStatus");
   const activeStyleBadge = document.getElementById("activeStyleBadge");
+  const modeSwitcher = document.getElementById("modeSwitcher");
+  const activeFilterPill = document.getElementById("activeFilterPill");
+  const btnClearFilter = document.getElementById("btnClearFilter");
   const camCaptureArea = document.getElementById("camCaptureArea");
   const shutterFlash = document.getElementById("shutterFlash");
   const exportProgress = document.getElementById("exportProgress");
@@ -54,6 +63,7 @@
   const recTimer = document.getElementById("recTimer");
 
   const btnShareExport = document.getElementById("btnShareExport");
+  const btnShareNextArrow = document.getElementById("btnShareNextArrow");
   const btnDownloadExport = document.getElementById("btnDownloadExport");
 
   const mediaZoom = document.getElementById("mediaZoom");
@@ -75,28 +85,30 @@
   const fxGlitch = document.getElementById("fxGlitch");
   const fxVignette = document.getElementById("fxVignette");
 
-  const subtitleInput = document.getElementById("subtitleInput");
-  const subtitleFont = document.getElementById("subtitleFont");
-  const textShadowStyle = document.getElementById("textShadowStyle");
-  const subtitleSize = document.getElementById("subtitleSize");
-  const valTextSize = document.getElementById("valTextSize");
-  const textTracking = document.getElementById("textTracking");
-  const textRotation = document.getElementById("textRotation");
-  const valTextRot = document.getElementById("valTextRot");
-  const dragOverlay = document.getElementById("dragOverlay");
-  const dragBox = document.getElementById("dragBox");
-  const centerGuide = document.getElementById("centerGuide");
-  const textLayerPills = document.getElementById("textLayerPills");
-  const btnAddText = document.getElementById("btnAddText");
-  const btnDeleteText = document.getElementById("btnDeleteText");
-  const btnCenterText = document.getElementById("btnCenterText");
-  const textColorPicker = document.getElementById("textColorPicker");
-  const colorDots = document.querySelectorAll(".color-dot");
   const toggleDateStamp = document.getElementById("toggleDateStamp");
   const toggleHud = document.getElementById("toggleHud");
   const toggleCrosshair = document.getElementById("toggleCrosshair");
 
-  // State
+  // Direct Text Editor DOM
+  const textEditorOverlay = document.getElementById("textEditorOverlay");
+  const btnConfirmText = document.getElementById("btnConfirmText");
+  const directTextSize = document.getElementById("directTextSize");
+  const directTextInput = document.getElementById("directTextInput");
+  const fontStrip = document.getElementById("fontStrip");
+  const colorStrip = document.getElementById("colorStrip");
+  const btnTextTabFont = document.getElementById("btnTextTabFont");
+  const btnTextTabColor = document.getElementById("btnTextTabColor");
+  const btnTextAlign = document.getElementById("btnTextAlign");
+  const alignIconSvg = document.getElementById("alignIconSvg");
+  const btnTextBgStyle = document.getElementById("btnTextBgStyle");
+  const bgStyleGlyph = document.getElementById("bgStyleGlyph");
+
+  // Drag & Trash DOM
+  const dragOverlay = document.getElementById("dragOverlay");
+  const centerGuide = document.getElementById("centerGuide");
+  const trashCircle = document.getElementById("trashCircle");
+
+  // Core State
   let mode = "none"; // "camera" | "image" | "video"
   let screen = "camera"; // "camera" | "editor"
   let facingMode = "environment";
@@ -114,11 +126,62 @@
   let spliceFlash = 0;
   let galleryVideoMuted = false;
   let lastFrameTime = performance.now();
+  let activeStyleIdx = 0; // Starts at 0 ("Sem efeito") like Instagram!
+  let captureMode = "photo";
+  let holdRecTimer = null;
+  let startedByHold = false;
 
+  // ============================================================
+  // FONTS, VINTAGE COLORS & TEXT LAYERS
+  // ============================================================
+  const FONT_LIST = [
+    { id: "typewriter", label: "Typewriter", family: '"Special Elite", monospace', weight: "400", style: "normal", scaleX: 1.0 },
+    { id: "groovy70", label: "Groovy 70s", family: '"Fraunces", Georgia, serif', weight: "900", style: "normal", scaleX: 0.94 },
+    { id: "cooper70", label: "Vinil 70s", family: '"Ultra", Georgia, serif', weight: "400", style: "normal", scaleX: 0.92 },
+    { id: "retro80", label: "Poster 80s", family: '"Playfair Display", Georgia, serif', weight: "900", style: "normal", scaleX: 0.8 },
+    { id: "maak70", label: "Maak", family: '"Chicle", cursive', weight: "400", style: "normal", scaleX: 0.88 },
+    { id: "santa70", label: "Santa Monica", family: '"Abril Fatface", Georgia, serif', weight: "400", style: "normal", scaleX: 0.94 },
+    { id: "swash70", label: "Vintage", family: '"Berkshire Swash", cursive', weight: "400", style: "normal", scaleX: 0.96 },
+    { id: "nouvelle", label: "Cinema 60s", family: '"Cormorant Garamond", Georgia, serif', weight: "700", style: "italic", scaleX: 1.0 },
+    { id: "handwritten", label: "Caneta", family: '"Caveat", cursive', weight: "700", style: "normal", scaleX: 1.0 },
+    { id: "cinema", label: "Legenda", family: '"Archivo Narrow", Arial, sans-serif', weight: "700", style: "normal", scaleX: 1.0 },
+    { id: "scifi_arc", label: "ARC Sci-Fi", family: '"Michroma", sans-serif', weight: "400", style: "normal", scaleX: 0.94 },
+    { id: "vhs", label: "VHS", family: '"VT323", monospace', weight: "400", style: "normal", scaleX: 1.0 },
+    { id: "mono", label: "Câmera", family: '"IBM Plex Mono", monospace', weight: "600", style: "normal", scaleX: 1.0 },
+  ];
+
+  const FONT_MAP = Object.fromEntries(FONT_LIST.map((f) => [f.id, f]));
+
+  const VINTAGE_COLORS = [
+    "#f1ead8", // Branco da Época (default!)
+    "#ffffff",
+    "#ffd43b", // Amarelo Legenda Cinema
+    "#f7e028", // Amarelo 70s
+    "#ff8c32", // Âmbar Kodak
+    "#e04b36", // Vermelho Kodak
+    "#e8b4bc", // Rosa Postal 70s
+    "#7bdcb5", // Verde CRT
+    "#60a5fa", // Azul Y2K
+    "#1a1614", // Preto Tinta
+  ];
+
+  // Background / finish cycle (1 tap cycles like Instagram's [A] button)
+  const BG_STYLES = ["soft", "box_dark", "box_light", "classic", "none"];
+  const ALIGN_CYCLE = ["center", "left", "right"];
+
+  let textLayers = [];
+  let nextLayerId = 1;
+  let editingLayer = null; // layer currently open inside direct-on-photo editor
+
+  // ============================================================
+  // SCREEN & OVERLAY STATE
+  // ============================================================
   function setScreen(nextScreen) {
     screen = nextScreen;
-    if (igShell) igShell.dataset.screen = nextScreen;
+    igShell.dataset.screen = nextScreen;
     closeAllSheets();
+    closeEditorEffects();
+    if (editorRightRail) editorRightRail.classList.remove("expanded");
     updateQuickCaptionVisibility();
     overlayDirty = true;
   }
@@ -126,80 +189,10 @@
   function updateQuickCaptionVisibility() {
     if (!btnQuickCaption) return;
     const hasAnyText = textLayers.some((l) => l.text.trim().length > 0);
-    btnQuickCaption.hidden = screen !== "editor" || hasAnyText;
+    btnQuickCaption.hidden = screen !== "editor" || hasAnyText || !textEditorOverlay.hidden;
   }
 
-  let activeStyleIdx = 0;
-
-  function applyStyleDefaults(style) {
-    if (!style.defaults) return;
-    fxGrain.value = style.defaults.grain;
-    fxChroma.value = style.defaults.chroma;
-    fxGlitch.value = style.defaults.glitch;
-    fxVignette.value = style.defaults.vignette;
-    [fxGrain, fxChroma, fxGlitch, fxVignette].forEach((el) =>
-      el.dispatchEvent(new Event("input"))
-    );
-  }
-
-  const STYLE_BADGES = {
-    super8_reel: { code: "S8", short: "Super 8" },
-    retrospectiva_lofi: { code: "LO", short: "Lo-Fi" },
-    handycam_y2k: { code: "DV", short: "Y2K DV" },
-    vinil_postal_70: { code: "70", short: "Vinil '70" },
-    arc_cassette_79: { code: "79", short: "ARC 79" },
-    vhs_tape_89: { code: "VH", short: "VHS '89" },
-    kodak_35mm: { code: "35", short: "Kodak" },
-  };
-
-  // Populate Instagram-Style Circular Filter Carousels (Screen 1 Camera + Screen 2 Editor)
-  function populateCarousel(container) {
-    if (!container) return;
-    container.innerHTML = "";
-    styleLibrary.forEach((style, idx) => {
-      const badge = STYLE_BADGES[style.id] || {
-        code: style.name.slice(0, 2).toUpperCase(),
-        short: style.name,
-      };
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `filter-bubble${idx === activeStyleIdx ? " active" : ""}`;
-      btn.innerHTML = `
-        <span class="bubble-ring">
-          <span class="bubble-swatch" style="background: ${style.swatch || "#888"}">${badge.code}</span>
-        </span>
-        <span class="bubble-label">${badge.short}</span>
-      `;
-      btn.addEventListener("click", () => {
-        activeStyleIdx = idx;
-        renderer.setLUT(styleLibrary[idx].data);
-        applyStyleDefaults(styleLibrary[idx]);
-        audioEngine.playTapeClunk();
-        if (activeStyleBadge) activeStyleBadge.textContent = styleLibrary[idx].name;
-        overlayDirty = true;
-        renderFilterGrid();
-        const activeBtn = container.querySelector(".filter-bubble.active");
-        if (activeBtn) {
-          activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-        }
-      });
-      container.appendChild(btn);
-    });
-  }
-
-  function renderFilterGrid() {
-    populateCarousel(filterGrid);
-    populateCarousel(editorFilterGrid);
-    if (activeStyleBadge && styleLibrary[activeStyleIdx]) {
-      activeStyleBadge.textContent = styleLibrary[activeStyleIdx].name;
-    }
-  }
-
-  renderer.setLUT(styleLibrary[activeStyleIdx].data);
-  applyStyleDefaults(styleLibrary[activeStyleIdx]);
-  renderFilterGrid();
-
-  // Translucent Sliding Bottom Sheets (Instagram Tools)
+  // Bottom Sheets (Ajustes & Áudio)
   const toolTriggers = document.querySelectorAll(".tool-trigger[data-sheet]");
   const allSheets = document.querySelectorAll(".bottom-sheet");
   let activeSheetName = null;
@@ -212,6 +205,7 @@
   }
 
   function openSheet(name) {
+    closeEditorEffects();
     if (activeSheetName === name) {
       closeAllSheets();
       return;
@@ -233,14 +227,603 @@
     btn.addEventListener("click", closeAllSheets);
   });
 
-  if (btnQuickCaption) {
-    btnQuickCaption.addEventListener("click", () => {
-      openSheet("text");
-      setTimeout(() => subtitleInput.focus(), 120);
+  // Expand / collapse labels on right rail (Video 1:21)
+  btnExpandRail.addEventListener("click", () => {
+    editorRightRail.classList.toggle("expanded");
+  });
+
+  // ============================================================
+  // CENTERED SHUTTER-RING FILTER CAROUSELS (Video 0:02 & 1:28)
+  // ============================================================
+  const STYLE_BADGES = {
+    none: { code: "⊘" },
+    super8_reel: { code: "S8" },
+    retrospectiva_lofi: { code: "LO" },
+    handycam_y2k: { code: "DV" },
+    vinil_postal_70: { code: "70" },
+    arc_cassette_79: { code: "79" },
+    vhs_tape_89: { code: "VH" },
+    kodak_35mm: { code: "35" },
+  };
+
+  function applyStyleDefaults(style) {
+    if (!style || !style.defaults) return;
+    fxGrain.value = style.defaults.grain;
+    fxChroma.value = style.defaults.chroma;
+    fxGlitch.value = style.defaults.glitch;
+    fxVignette.value = style.defaults.vignette;
+    [fxGrain, fxChroma, fxGlitch, fxVignette].forEach((el) =>
+      el.dispatchEvent(new Event("input"))
+    );
+  }
+
+  function syncStyleUI(playSfx = false) {
+    const style = styleLibrary[activeStyleIdx] || styleLibrary[0];
+    renderer.setLUT(style.data);
+    applyStyleDefaults(style);
+    if (playSfx) audioEngine.playTapeClunk();
+
+    const isNone = style.id === "none";
+    if (activeStyleBadge) activeStyleBadge.textContent = style.name;
+    if (editorEffectName) editorEffectName.textContent = style.name;
+
+    // Camera bottom bar swaps between FOTO|VÍDEO and Active Filter Pill (exact Video 0:03)
+    if (modeSwitcher) modeSwitcher.hidden = !isNone;
+    if (activeFilterPill) activeFilterPill.hidden = isNone;
+
+    [filterGrid, editorFilterGrid].forEach((track) => {
+      if (!track) return;
+      track.querySelectorAll(".filter-bubble").forEach((b, i) => {
+        b.classList.toggle("active", i === activeStyleIdx);
+      });
+    });
+
+    overlayDirty = true;
+  }
+
+  function scrollTrackToIndex(track, idx, smooth = true) {
+    if (!track) return;
+    const bubbles = track.querySelectorAll(".filter-bubble");
+    const target = bubbles[idx];
+    if (!target) return;
+    const left = target.offsetLeft - track.clientWidth / 2 + target.offsetWidth / 2;
+    track.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+  }
+
+  function selectStyleIndex(idx, smooth = true, playSfx = true) {
+    if (idx < 0 || idx >= styleLibrary.length) return;
+    const changed = idx !== activeStyleIdx;
+    activeStyleIdx = idx;
+    if (changed) syncStyleUI(playSfx);
+    scrollTrackToIndex(filterGrid, idx, smooth);
+    scrollTrackToIndex(editorFilterGrid, idx, smooth);
+  }
+
+  function buildBubbleTrack(track, isCameraShutterTrack) {
+    if (!track) return;
+    track.innerHTML = "";
+
+    styleLibrary.forEach((style, idx) => {
+      const badge = STYLE_BADGES[style.id] || { code: style.name.slice(0, 2).toUpperCase() };
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `filter-bubble${style.id === "none" ? " is-none" : ""}${idx === activeStyleIdx ? " active" : ""}`;
+      btn.innerHTML = `<span class="bubble-swatch" style="background: ${style.swatch}">${badge.code}</span>`;
+
+      if (isCameraShutterTrack) {
+        // Active centered bubble acts as Tap=Photo / Hold=Video shutter!
+        // Swiping horizontally naturally scrolls the track without conflict!
+        let downX = 0;
+        let downY = 0;
+        let moved = false;
+
+        btn.addEventListener("pointerdown", (e) => {
+          downX = e.clientX;
+          downY = e.clientY;
+          moved = false;
+          startedByHold = false;
+
+          if (idx === activeStyleIdx && mode === "camera" && captureMode === "photo") {
+            holdRecTimer = setTimeout(() => {
+              if (!moved) {
+                startedByHold = true;
+                audioEngine.playTapeClunk();
+                startRawCameraRecording();
+              }
+            }, 300);
+          }
+        });
+
+        btn.addEventListener("pointermove", (e) => {
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) {
+            moved = true;
+            if (holdRecTimer) {
+              clearTimeout(holdRecTimer);
+              holdRecTimer = null;
+            }
+          }
+        });
+
+        const onUp = () => {
+          if (holdRecTimer) {
+            clearTimeout(holdRecTimer);
+            holdRecTimer = null;
+          }
+          if (startedByHold) {
+            startedByHold = false;
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+              audioEngine.playTapeClunk();
+              stopRawCameraRecording();
+            }
+            return;
+          }
+          if (moved) return;
+
+          if (idx !== activeStyleIdx) {
+            selectStyleIndex(idx, true, true);
+          } else if (mode === "camera") {
+            if (captureMode === "photo") {
+              captureCameraPhotoToEditor();
+            } else {
+              audioEngine.playTapeClunk();
+              if (mediaRecorder && mediaRecorder.state === "recording") {
+                stopRawCameraRecording();
+              } else {
+                startRawCameraRecording();
+              }
+            }
+          }
+        };
+
+        btn.addEventListener("pointerup", onUp);
+        btn.addEventListener("pointercancel", () => {
+          if (holdRecTimer) {
+            clearTimeout(holdRecTimer);
+            holdRecTimer = null;
+          }
+          if (startedByHold && mediaRecorder && mediaRecorder.state === "recording") {
+            startedByHold = false;
+            stopRawCameraRecording();
+          }
+        });
+      } else {
+        btn.addEventListener("click", () => selectStyleIndex(idx, true, true));
+      }
+
+      track.appendChild(btn);
     });
   }
 
-  // Slider value labels
+  function attachScrollSync(track) {
+    if (!track) return;
+    let rafId = null;
+    track.addEventListener(
+      "scroll",
+      () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          rafId = null;
+          const centerX = track.scrollLeft + track.clientWidth / 2;
+          const bubbles = track.querySelectorAll(".filter-bubble");
+          let closestIdx = activeStyleIdx;
+          let minDist = Infinity;
+          bubbles.forEach((b, i) => {
+            const bCenter = b.offsetLeft + b.offsetWidth / 2;
+            const d = Math.abs(bCenter - centerX);
+            if (d < minDist) {
+              minDist = d;
+              closestIdx = i;
+            }
+          });
+          if (closestIdx !== activeStyleIdx) {
+            activeStyleIdx = closestIdx;
+            syncStyleUI(false);
+          }
+        });
+      },
+      { passive: true }
+    );
+  }
+
+  function renderAllFilterTracks() {
+    buildBubbleTrack(filterGrid, true);
+    buildBubbleTrack(editorFilterGrid, false);
+    requestAnimationFrame(() => {
+      scrollTrackToIndex(filterGrid, activeStyleIdx, false);
+      scrollTrackToIndex(editorFilterGrid, activeStyleIdx, false);
+    });
+  }
+
+  attachScrollSync(filterGrid);
+  attachScrollSync(editorFilterGrid);
+  renderAllFilterTracks();
+  syncStyleUI(false);
+
+  // Clear filter pill `✕` -> snaps cleanly back to ⊘ Sem efeito
+  btnClearFilter.addEventListener("click", () => selectStyleIndex(0, true, true));
+
+  // Editor Post-Capture Effects Carousel open/close (Video 1:28)
+  function openEditorEffects() {
+    closeAllSheets();
+    editorEffectsBar.hidden = false;
+    btnOpenEditorEffects.classList.add("active-tool");
+    requestAnimationFrame(() => scrollTrackToIndex(editorFilterGrid, activeStyleIdx, false));
+  }
+
+  function closeEditorEffects() {
+    editorEffectsBar.hidden = true;
+    btnOpenEditorEffects.classList.remove("active-tool");
+  }
+
+  btnOpenEditorEffects.addEventListener("click", () => {
+    if (editorEffectsBar.hidden) openEditorEffects();
+    else closeEditorEffects();
+  });
+  btnCloseEditorEffects.addEventListener("click", closeEditorEffects);
+
+  // .cube LUT import
+  cubeInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = window.RetroLUTs.parseCubeLUT(text, file.name.replace(/\.cube$/i, ""));
+      styleLibrary.push(parsed);
+      activeStyleIdx = styleLibrary.length - 1;
+      renderAllFilterTracks();
+      syncStyleUI(true);
+    } catch (err) {
+      alert(err.message || "Não foi possível ler o arquivo .cube.");
+    }
+    cubeInput.value = "";
+  });
+
+  // ============================================================
+  // DIRECT ON-PHOTO TEXT EDITOR (Video 0:15–1:17, NO Animations)
+  // ============================================================
+  function buildFontStrip() {
+    fontStrip.innerHTML = "";
+    FONT_LIST.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "font-pill-btn";
+      btn.dataset.fontId = f.id;
+      btn.textContent = f.label;
+      btn.style.fontFamily = f.family;
+      btn.style.fontWeight = f.weight;
+      btn.style.fontStyle = f.style;
+      btn.addEventListener("click", () => {
+        if (!editingLayer) return;
+        editingLayer.font = f.id;
+        syncDirectTextPreview();
+      });
+      fontStrip.appendChild(btn);
+    });
+  }
+
+  function buildColorStrip() {
+    colorStrip.innerHTML = "";
+    VINTAGE_COLORS.forEach((hex) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "text-color-dot";
+      btn.dataset.color = hex;
+      btn.style.background = hex;
+      btn.addEventListener("click", () => {
+        if (!editingLayer) return;
+        editingLayer.color = hex;
+        syncDirectTextPreview();
+      });
+      colorStrip.appendChild(btn);
+    });
+
+    // Free custom color picker at end of strip
+    const pickerLabel = document.createElement("label");
+    pickerLabel.className = "text-color-dot";
+    pickerLabel.style.background = "conic-gradient(#ff3b30, #ffd43b, #4cd964, #38bdf8, #a855f7, #ff3b30)";
+    pickerLabel.title = "Outra cor";
+    const picker = document.createElement("input");
+    picker.type = "color";
+    picker.hidden = true;
+    picker.addEventListener("input", () => {
+      if (!editingLayer) return;
+      editingLayer.color = picker.value;
+      syncDirectTextPreview();
+    });
+    pickerLabel.appendChild(picker);
+    colorStrip.appendChild(pickerLabel);
+  }
+
+  buildFontStrip();
+  buildColorStrip();
+
+  function updateAlignIcon(align) {
+    if (align === "left") {
+      alignIconSvg.innerHTML =
+        '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="18" x2="18" y2="18"/>';
+    } else if (align === "right") {
+      alignIconSvg.innerHTML =
+        '<line x1="4" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="6" y1="18" x2="20" y2="18"/>';
+    } else {
+      alignIconSvg.innerHTML =
+        '<line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="5" y1="18" x2="19" y2="18"/>';
+    }
+  }
+
+  function autoResizeTextarea() {
+    directTextInput.style.height = "auto";
+    directTextInput.style.height = `${Math.min(340, directTextInput.scrollHeight)}px`;
+  }
+
+  function syncDirectTextPreview() {
+    if (!editingLayer) return;
+    const fDef = FONT_MAP[editingLayer.font] || FONT_LIST[0];
+    const displaySize = Math.round(editingLayer.size * 0.62);
+
+    directTextInput.style.fontFamily = fDef.family;
+    directTextInput.style.fontWeight = fDef.weight;
+    directTextInput.style.fontStyle = fDef.style;
+    directTextInput.style.fontSize = `${displaySize}px`;
+    directTextInput.style.textAlign = editingLayer.align;
+
+    // Preview background/finish live in the textarea
+    directTextInput.style.background = "transparent";
+    directTextInput.style.color = editingLayer.color;
+    directTextInput.style.textShadow = "none";
+    bgStyleGlyph.className = "bg-style-glyph";
+
+    if (editingLayer.bgStyle === "box_dark") {
+      directTextInput.style.background = "rgba(14, 13, 12, 0.88)";
+      bgStyleGlyph.classList.add("filled-dark");
+    } else if (editingLayer.bgStyle === "box_light") {
+      directTextInput.style.background = "rgba(241, 234, 216, 0.94)";
+      directTextInput.style.color = editingLayer.color === "#f1ead8" || editingLayer.color === "#ffffff" ? "#161412" : editingLayer.color;
+      bgStyleGlyph.classList.add("filled-light");
+    } else if (editingLayer.bgStyle === "classic") {
+      directTextInput.style.textShadow = "2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000";
+    } else if (editingLayer.bgStyle === "soft") {
+      directTextInput.style.textShadow = "0 2px 10px rgba(0, 0, 0, 0.8)";
+    }
+
+    directTextSize.value = String(editingLayer.size);
+    updateAlignIcon(editingLayer.align);
+
+    fontStrip.querySelectorAll(".font-pill-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.fontId === editingLayer.font);
+    });
+    colorStrip.querySelectorAll(".text-color-dot[data-color]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.color.toLowerCase() === editingLayer.color.toLowerCase());
+    });
+
+    autoResizeTextarea();
+  }
+
+  function openDirectTextEditor(layerToEdit = null) {
+    closeAllSheets();
+    closeEditorEffects();
+
+    if (layerToEdit) {
+      editingLayer = layerToEdit;
+    } else {
+      editingLayer = {
+        id: nextLayerId++,
+        text: "",
+        font: "typewriter",
+        size: 46,
+        color: "#f1ead8", // Branco da Época default
+        align: "center",
+        bgStyle: "soft",
+        x: CANVAS_W / 2,
+        y: CANVAS_H * 0.48,
+        bounds: null,
+        isNew: true,
+      };
+    }
+
+    directTextInput.value = editingLayer.text;
+    textEditorOverlay.hidden = false;
+    fontStrip.hidden = false;
+    colorStrip.hidden = true;
+    btnTextTabFont.classList.add("active");
+    btnTextTabColor.classList.remove("active");
+
+    syncDirectTextPreview();
+    updateQuickCaptionVisibility();
+    overlayDirty = true;
+
+    requestAnimationFrame(() => {
+      directTextInput.focus();
+      directTextInput.setSelectionRange(directTextInput.value.length, directTextInput.value.length);
+    });
+  }
+
+  function confirmDirectText() {
+    if (!editingLayer) return;
+    const cleaned = directTextInput.value.trim();
+    if (cleaned) {
+      editingLayer.text = cleaned;
+      if (editingLayer.isNew) {
+        delete editingLayer.isNew;
+        textLayers.push(editingLayer);
+      }
+    } else if (!editingLayer.isNew) {
+      textLayers = textLayers.filter((l) => l.id !== editingLayer.id);
+    }
+
+    editingLayer = null;
+    directTextInput.blur();
+    textEditorOverlay.hidden = true;
+    updateQuickCaptionVisibility();
+    overlayDirty = true;
+  }
+
+  btnOpenDirectText.addEventListener("click", () => openDirectTextEditor(null));
+  btnQuickCaption.addEventListener("click", () => openDirectTextEditor(null));
+  btnConfirmText.addEventListener("click", confirmDirectText);
+
+  directTextInput.addEventListener("input", () => {
+    if (!editingLayer) return;
+    editingLayer.text = directTextInput.value;
+    autoResizeTextarea();
+  });
+
+  directTextSize.addEventListener("input", () => {
+    if (!editingLayer) return;
+    editingLayer.size = Number(directTextSize.value);
+    syncDirectTextPreview();
+  });
+
+  btnTextTabFont.addEventListener("click", () => {
+    fontStrip.hidden = false;
+    colorStrip.hidden = true;
+    btnTextTabFont.classList.add("active");
+    btnTextTabColor.classList.remove("active");
+  });
+
+  btnTextTabColor.addEventListener("click", () => {
+    fontStrip.hidden = true;
+    colorStrip.hidden = false;
+    btnTextTabColor.classList.add("active");
+    btnTextTabFont.classList.remove("active");
+  });
+
+  btnTextAlign.addEventListener("click", () => {
+    if (!editingLayer) return;
+    const nextIdx = (ALIGN_CYCLE.indexOf(editingLayer.align) + 1) % ALIGN_CYCLE.length;
+    editingLayer.align = ALIGN_CYCLE[nextIdx];
+    syncDirectTextPreview();
+  });
+
+  btnTextBgStyle.addEventListener("click", () => {
+    if (!editingLayer) return;
+    const nextIdx = (BG_STYLES.indexOf(editingLayer.bgStyle) + 1) % BG_STYLES.length;
+    editingLayer.bgStyle = BG_STYLES[nextIdx];
+    syncDirectTextPreview();
+  });
+
+  // Keep text dock cleanly pinned right above mobile virtual keyboard
+  if (window.visualViewport) {
+    const syncKeyboardOffset = () => {
+      const kbHeight = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+      document.documentElement.style.setProperty("--kb-offset", `${kbHeight}px`);
+    };
+    window.visualViewport.addEventListener("resize", syncKeyboardOffset);
+    window.visualViewport.addEventListener("scroll", syncKeyboardOffset);
+  }
+
+  // Redraw when Google Fonts finish loading
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      overlayDirty = true;
+    });
+    document.fonts.addEventListener("loadingdone", () => {
+      overlayDirty = true;
+    });
+  }
+
+  // ============================================================
+  // DRAG TEXT ON CANVAS + TAP-TO-EDIT + TRASH DROP ZONE (0:18 / 1:18)
+  // ============================================================
+  let pointerLayer = null;
+  let isDraggingText = false;
+  let startPt = null;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+  let overTrash = false;
+
+  function clientToCanvas(e) {
+    const rect = glCanvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
+      y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
+    };
+  }
+
+  glCanvas.addEventListener("pointerdown", (e) => {
+    if (screen !== "editor" || !textEditorOverlay.hidden) return;
+    const pt = clientToCanvas(e);
+
+    for (let i = textLayers.length - 1; i >= 0; i--) {
+      const b = textLayers[i].bounds;
+      if (b && pt.x >= b.x1 && pt.x <= b.x2 && pt.y >= b.y1 && pt.y <= b.y2) {
+        pointerLayer = textLayers[i];
+        startPt = pt;
+        isDraggingText = false;
+        overTrash = false;
+        dragOffsetX = pt.x - pointerLayer.x;
+        dragOffsetY = pt.y - pointerLayer.y;
+        glCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+    }
+  });
+
+  glCanvas.addEventListener("pointermove", (e) => {
+    if (!pointerLayer || !startPt) return;
+    const pt = clientToCanvas(e);
+
+    if (!isDraggingText && Math.hypot(pt.x - startPt.x, pt.y - startPt.y) > 8) {
+      isDraggingText = true;
+      glCanvas.classList.add("dragging");
+      dragOverlay.hidden = false;
+    }
+
+    if (!isDraggingText) return;
+
+    let nextX = Math.max(36, Math.min(CANVAS_W - 36, pt.x - dragOffsetX));
+    const nextY = Math.max(48, Math.min(CANVAS_H - 36, pt.y - dragOffsetY));
+
+    // Cyan center magnetic snap
+    const snapped = Math.abs(nextX - CANVAS_W / 2) <= 14;
+    if (snapped) nextX = CANVAS_W / 2;
+    centerGuide.hidden = !snapped;
+
+    pointerLayer.x = nextX;
+    pointerLayer.y = nextY;
+
+    // Check Trash drop zone at bottom center
+    overTrash = nextY > CANVAS_H - 180 && Math.abs(nextX - CANVAS_W / 2) < 130;
+    trashCircle.classList.toggle("hot", overTrash);
+    overlayDirty = true;
+  });
+
+  function finishTextPointer(e) {
+    if (!pointerLayer) return;
+    const target = pointerLayer;
+    const wasDrag = isDraggingText;
+    const shouldDelete = overTrash;
+
+    pointerLayer = null;
+    startPt = null;
+    isDraggingText = false;
+    overTrash = false;
+    glCanvas.classList.remove("dragging");
+    dragOverlay.hidden = true;
+    centerGuide.hidden = true;
+    trashCircle.classList.remove("hot");
+
+    if (e && glCanvas.hasPointerCapture(e.pointerId)) {
+      glCanvas.releasePointerCapture(e.pointerId);
+    }
+
+    if (wasDrag) {
+      if (shouldDelete) {
+        textLayers = textLayers.filter((l) => l.id !== target.id);
+        updateQuickCaptionVisibility();
+        overlayDirty = true;
+      }
+    } else {
+      // Quick tap on existing text -> re-open direct text editor!
+      openDirectTextEditor(target);
+    }
+  }
+
+  glCanvas.addEventListener("pointerup", finishTextPointer);
+  glCanvas.addEventListener("pointercancel", finishTextPointer);
+
+  // ============================================================
+  // SLIDERS, ZOOM, AUDIO & ORIGINAL COMPARE
+  // ============================================================
   function bindSlider(input, labelId) {
     const label = document.getElementById(labelId);
     const update = () => {
@@ -257,7 +840,6 @@
   bindSlider(fxVignette, "valVignette");
   bindSlider(ambientVolume, "valAudioVol");
 
-  // Zoom & Pan controls
   mediaZoom.addEventListener("input", () => {
     valZoom.textContent = `${(Number(mediaZoom.value) / 100).toFixed(1)}x`;
   });
@@ -269,7 +851,6 @@
     valZoom.textContent = "1.0x";
   });
 
-  // Hold-to-compare Original
   function setBypass(state) {
     bypassFilter = state;
     btnCompareOrig.classList.toggle("holding", state);
@@ -282,7 +863,6 @@
     btnCompareOrig.addEventListener(ev, () => setBypass(false));
   });
 
-  // Vintage Audio controls & live Film Splice Cut
   ambientAudioSelect.addEventListener("change", () => {
     audioEngine.setAmbientMode(ambientAudioSelect.value);
   });
@@ -299,357 +879,35 @@
     audioEngine.playFilmSplice();
     spliceFlash = 1.0;
   }
-
   btnFilmSplice.addEventListener("click", triggerFilmSplice);
   btnTestSplice.addEventListener("click", triggerFilmSplice);
 
-  // .cube import
-  cubeInput.addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = window.RetroLUTs.parseCubeLUT(text, file.name.replace(/\.cube$/i, ""));
-      styleLibrary.push(parsed);
-      activeStyleIdx = styleLibrary.length - 1;
-      renderer.setLUT(parsed.data);
-      applyStyleDefaults(parsed);
-      overlayDirty = true;
-      renderFilterGrid();
-      cubeStatus.textContent = `Carregada: ${parsed.name}`;
-    } catch (err) {
-      alert(err.message || "Não foi possível ler o arquivo .cube.");
-    }
-    cubeInput.value = "";
-  });
-
-  // Quick FX Presets
-  const FX_PRESETS = {
-    kodak: { grain: 24, chroma: 14, glitch: 0, vignette: 32 },
-    arc: { grain: 35, chroma: 32, glitch: 18, vignette: 42 },
-    vhs: { grain: 48, chroma: 62, glitch: 58, vignette: 50 },
-    raw: { grain: 0, chroma: 0, glitch: 0, vignette: 0 },
-  };
-
-  document.querySelectorAll(".chip[data-preset]").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      const p = FX_PRESETS[chip.dataset.preset];
-      if (!p) return;
-      fxGrain.value = p.grain;
-      fxChroma.value = p.chroma;
-      fxGlitch.value = p.glitch;
-      fxVignette.value = p.vignette;
-      [fxGrain, fxChroma, fxGlitch, fxVignette].forEach((el) =>
-        el.dispatchEvent(new Event("input"))
-      );
-    });
-  });
-
-  // Multi-layer retro typography state
-  const FONT_DEFS = {
-    typewriter: { family: '"Special Elite", "Courier New", monospace', weight: "400", style: "normal", scaleX: 1.0 },
-    cooper70: { family: '"Ultra", Georgia, serif', weight: "400", style: "normal", scaleX: 0.92 },
-    nouvelle: { family: '"Cormorant Garamond", Georgia, serif', weight: "700", style: "italic", scaleX: 1.0 },
-    handwritten: { family: '"Caveat", cursive', weight: "700", style: "normal", scaleX: 1.0 },
-    scifi_arc: { family: '"Michroma", sans-serif', weight: "400", style: "normal", scaleX: 0.94 },
-    groovy70: { family: '"Fraunces", Georgia, serif', weight: "900", style: "normal", scaleX: 0.94 },
-    retro80: { family: '"Playfair Display", Georgia, serif', weight: "900", style: "normal", scaleX: 0.78 },
-    maak70: { family: '"Chicle", cursive', weight: "400", style: "normal", scaleX: 0.86 },
-    santa70: { family: '"Abril Fatface", Georgia, serif', weight: "400", style: "normal", scaleX: 0.94 },
-    swash70: { family: '"Berkshire Swash", cursive', weight: "400", style: "normal", scaleX: 0.96 },
-    cinema: { family: '"Archivo Narrow", Arial, sans-serif', weight: "700", style: "normal", scaleX: 1.0 },
-    vhs: { family: '"VT323", monospace', weight: "400", style: "normal", scaleX: 1.0 },
-    mono: { family: '"IBM Plex Mono", monospace', weight: "600", style: "normal", scaleX: 1.0 },
-  };
-
-  let textLayers = [
-    {
-      id: 1,
-      text: "",
-      font: "cinema",
-      size: 40,
-      color: "#f1ead8", // Branco da Época (Off-White)
-      shadow: "soft",
-      tracking: 0,
-      rotation: 0,
-      x: CANVAS_W / 2,
-      y: CANVAS_H - 170,
-      bounds: null,
-    },
-  ];
-  let activeLayerIdx = 0;
-  let nextLayerId = 2;
-
-  function getActiveLayer() {
-    return textLayers[activeLayerIdx] || textLayers[0];
-  }
-
-  function renderLayerPills() {
-    textLayerPills.innerHTML = "";
-    textLayers.forEach((layer, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `layer-pill${idx === activeLayerIdx ? " active" : ""}`;
-      const preview = layer.text.trim().slice(0, 10);
-      btn.textContent = preview ? `${idx + 1}: ${preview}` : `Texto ${idx + 1}`;
-      btn.addEventListener("click", () => {
-        activeLayerIdx = idx;
-        syncTextControlsFromLayer();
-      });
-      textLayerPills.appendChild(btn);
-    });
-    btnDeleteText.disabled = textLayers.length <= 1;
-  }
-
-  function syncTextControlsFromLayer() {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    subtitleInput.value = layer.text;
-    subtitleFont.value = layer.font;
-    textShadowStyle.value = layer.shadow;
-    subtitleSize.value = String(layer.size);
-    valTextSize.textContent = String(layer.size);
-    textTracking.value = String(layer.tracking);
-    textRotation.value = String(layer.rotation || 0);
-    valTextRot.textContent = `${layer.rotation || 0}°`;
-    textColorPicker.value = layer.color;
-
-    colorDots.forEach((dot) => {
-      dot.classList.toggle("active", dot.dataset.color.toLowerCase() === layer.color.toLowerCase());
-    });
-    renderLayerPills();
-  }
-
-  btnAddText.addEventListener("click", () => {
-    const count = textLayers.length;
-    // Alternate default style so mixing a 70s title + small camera caption is instant
-    const isEven = count % 2 === 1;
-    const newLayer = {
-      id: nextLayerId++,
-      text: isEven ? "Magical Night" : "CALIFORNIA",
-      font: isEven ? "groovy70" : "cinema",
-      size: isEven ? 70 : 26,
-      color: isEven ? "#f1ead8" : "#ffd43b",
-      shadow: "soft",
-      tracking: isEven ? -1 : 5,
-      rotation: 0,
-      x: CANVAS_W / 2,
-      y: isEven ? CANVAS_H * 0.46 : CANVAS_H * 0.36,
-      bounds: null,
-    };
-    textLayers.push(newLayer);
-    activeLayerIdx = textLayers.length - 1;
-    syncTextControlsFromLayer();
-    updateQuickCaptionVisibility();
-    overlayDirty = true;
-  });
-
-  btnDeleteText.addEventListener("click", () => {
-    if (textLayers.length <= 1) return;
-    textLayers.splice(activeLayerIdx, 1);
-    activeLayerIdx = Math.max(0, activeLayerIdx - 1);
-    syncTextControlsFromLayer();
-    updateQuickCaptionVisibility();
-    overlayDirty = true;
-  });
-
-  btnCenterText.addEventListener("click", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.x = CANVAS_W / 2;
-    overlayDirty = true;
-  });
-
-  subtitleInput.addEventListener("input", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.text = subtitleInput.value;
-    renderLayerPills();
-    updateQuickCaptionVisibility();
-    overlayDirty = true;
-  });
-
-  subtitleFont.addEventListener("change", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.font = subtitleFont.value;
-    overlayDirty = true;
-  });
-
-  textShadowStyle.addEventListener("change", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.shadow = textShadowStyle.value;
-    overlayDirty = true;
-  });
-
-  subtitleSize.addEventListener("input", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.size = Number(subtitleSize.value);
-    valTextSize.textContent = String(layer.size);
-    overlayDirty = true;
-  });
-
-  textTracking.addEventListener("input", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.tracking = Number(textTracking.value);
-    overlayDirty = true;
-  });
-
-  textRotation.addEventListener("input", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.rotation = Number(textRotation.value);
-    valTextRot.textContent = `${layer.rotation}°`;
-    overlayDirty = true;
-  });
-
-  colorDots.forEach((dot) => {
-    dot.addEventListener("click", () => {
-      const layer = getActiveLayer();
-      if (!layer) return;
-      layer.color = dot.dataset.color;
-      syncTextControlsFromLayer();
-      overlayDirty = true;
-    });
-  });
-
-  textColorPicker.addEventListener("input", () => {
-    const layer = getActiveLayer();
-    if (!layer) return;
-    layer.color = textColorPicker.value;
-    syncTextControlsFromLayer();
-    overlayDirty = true;
-  });
-
-  // HUD / Date / Crosshair triggers
   [toggleDateStamp, toggleHud, toggleCrosshair].forEach((el) => {
     el.addEventListener("change", () => {
       overlayDirty = true;
     });
   });
 
-  syncTextControlsFromLayer();
-
-  // Redraw when Google Fonts finish loading
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => {
-      overlayDirty = true;
-    });
-    document.fonts.addEventListener("loadingdone", () => {
-      overlayDirty = true;
-    });
+  // ============================================================
+  // 2D OVERLAY COMPOSITING (Style HUD + Date Stamp + Text Layers)
+  // ============================================================
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
   }
 
-  // Drag-to-reposition text layers directly on canvas (mouse + touch)
-  let draggingLayer = null;
-  let dragOffsetX = 0;
-  let dragOffsetY = 0;
-
-  function clientToCanvas(e) {
-    const rect = glCanvas.getBoundingClientRect();
-    return {
-      x: ((e.clientX - rect.left) / rect.width) * CANVAS_W,
-      y: ((e.clientY - rect.top) / rect.height) * CANVAS_H,
-    };
-  }
-
-  function updateDragGuideUI(layer, snappedCenter) {
-    if (!layer || !layer.bounds) {
-      dragOverlay.hidden = true;
-      return;
-    }
-    const b = layer.bounds;
-    dragOverlay.hidden = false;
-    centerGuide.hidden = !snappedCenter;
-    dragBox.style.left = `${(b.x1 / CANVAS_W) * 100}%`;
-    dragBox.style.top = `${(b.y1 / CANVAS_H) * 100}%`;
-    dragBox.style.width = `${((b.x2 - b.x1) / CANVAS_W) * 100}%`;
-    dragBox.style.height = `${((b.y2 - b.y1) / CANVAS_H) * 100}%`;
-  }
-
-  glCanvas.addEventListener("pointerdown", (e) => {
-    const pt = clientToCanvas(e);
-    let targetIdx = -1;
-
-    // 1. Hit test visible text layers from top down
-    for (let i = textLayers.length - 1; i >= 0; i--) {
-      const b = textLayers[i].bounds;
-      if (b && pt.x >= b.x1 && pt.x <= b.x2 && pt.y >= b.y1 && pt.y <= b.y2) {
-        targetIdx = i;
-        break;
-      }
-    }
-
-    // 2. Fallback: allow dragging the active layer from anywhere on the canvas
-    if (targetIdx === -1) {
-      const active = getActiveLayer();
-      if (active && active.text.trim()) {
-        targetIdx = activeLayerIdx;
-      }
-    }
-
-    if (targetIdx === -1) return;
-
-    activeLayerIdx = targetIdx;
-    draggingLayer = textLayers[targetIdx];
-    dragOffsetX = pt.x - draggingLayer.x;
-    dragOffsetY = pt.y - draggingLayer.y;
-    glCanvas.setPointerCapture(e.pointerId);
-    glCanvas.classList.add("dragging");
-    syncTextControlsFromLayer();
-    updateDragGuideUI(draggingLayer, Math.abs(draggingLayer.x - CANVAS_W / 2) < 1);
-  });
-
-  glCanvas.addEventListener("pointermove", (e) => {
-    if (!draggingLayer) return;
-    const pt = clientToCanvas(e);
-    let nextX = Math.max(30, Math.min(CANVAS_W - 30, pt.x - dragOffsetX));
-    const nextY = Math.max(40, Math.min(CANVAS_H - 35, pt.y - dragOffsetY));
-
-    // Soft magnetic snap to horizontal center
-    const snappedCenter = Math.abs(nextX - CANVAS_W / 2) <= 12;
-    if (snappedCenter) nextX = CANVAS_W / 2;
-
-    const dx = nextX - draggingLayer.x;
-    const dy = nextY - draggingLayer.y;
-    draggingLayer.x = nextX;
-    draggingLayer.y = nextY;
-    if (draggingLayer.bounds) {
-      draggingLayer.bounds.x1 += dx;
-      draggingLayer.bounds.x2 += dx;
-      draggingLayer.bounds.y1 += dy;
-      draggingLayer.bounds.y2 += dy;
-    }
-
-    updateDragGuideUI(draggingLayer, snappedCenter);
-    overlayDirty = true;
-  });
-
-  function endDrag(e) {
-    if (!draggingLayer) return;
-    draggingLayer = null;
-    dragOverlay.hidden = true;
-    centerGuide.hidden = true;
-    glCanvas.classList.remove("dragging");
-    if (e && glCanvas.hasPointerCapture(e.pointerId)) {
-      glCanvas.releasePointerCapture(e.pointerId);
-    }
-  }
-
-  glCanvas.addEventListener("pointerup", endDrag);
-  glCanvas.addEventListener("pointercancel", endDrag);
-
-  // Draw 2D Overlay (Style-Specific HUD + Date Stamp + Retro Yellow Subtitle)
   function drawOverlay() {
     ovCtx.clearRect(0, 0, CANVAS_W, CANVAS_H);
     const activeStyle = styleLibrary[activeStyleIdx];
-    const hudStyle = activeStyle?.hudStyle || "arc";
+    const hudStyle = activeStyle?.hudStyle || "none";
     const isRec = mediaRecorder && mediaRecorder.state === "recording";
 
-    // 1. Style-specific Camera / Media HUD
+    // 1. Style-Specific Camera HUD (skipped in "Sem efeito")
     if (toggleHud.checked && hudStyle !== "none" && hudStyle !== "minimal") {
       ovCtx.save();
       const pad = 34;
@@ -658,13 +916,12 @@
         const len = 34;
         ovCtx.strokeStyle = "rgba(240, 224, 195, 0.56)";
         ovCtx.lineWidth = 2.5;
-        const corners = [
+        [
           [pad, pad, 1, 1],
           [CANVAS_W - pad, pad, -1, 1],
           [pad, CANVAS_H - pad, 1, -1],
           [CANVAS_W - pad, CANVAS_H - pad, -1, -1],
-        ];
-        corners.forEach(([x, y, dx, dy]) => {
+        ].forEach(([x, y, dx, dy]) => {
           ovCtx.beginPath();
           ovCtx.moveTo(x, y + dy * len);
           ovCtx.lineTo(x, y);
@@ -688,19 +945,15 @@
         ovCtx.fillStyle = isRec ? "#ff4d3d" : "rgba(240, 168, 48, 0.85)";
         ovCtx.fillText(isRec ? "● REC" : "● STBY", pad + 10, pad + 58);
       } else if (hudStyle === "minidv") {
-        // Authentic Y2K Sony Handycam MiniDV OSD
         ovCtx.font = '400 30px "VT323", monospace';
         ovCtx.shadowColor = "rgba(0,0,0,0.85)";
         ovCtx.shadowBlur = 4;
-
         ovCtx.textAlign = "left";
         ovCtx.fillStyle = isRec ? "#ff4040" : "#e8f0f8";
         ovCtx.fillText(isRec ? "● REC" : "STBY", 42, 62);
-
         ovCtx.fillStyle = "#e8f0f8";
         ovCtx.fillText("SP  MINI DV", 42, 92);
 
-        // Battery icon top-right
         const bx = CANVAS_W - 92;
         const by = 40;
         ovCtx.strokeStyle = "#e8f0f8";
@@ -713,38 +966,31 @@
         ovCtx.fillStyle = "#e8f0f8";
         ovCtx.textAlign = "right";
         ovCtx.fillText("60min", CANVAS_W - 42, 92);
-
         ovCtx.textAlign = "left";
         ovCtx.fillText("0:04:18:12", 42, CANVAS_H - 58);
       } else if (hudStyle === "vhs") {
-        // Classic VHS 1989 Camcorder OSD
         ovCtx.font = '400 38px "VT323", monospace';
         ovCtx.shadowColor = "rgba(0,0,0,0.9)";
         ovCtx.shadowBlur = 3;
         ovCtx.fillStyle = "#f1f3f5";
-
         ovCtx.textAlign = "left";
         ovCtx.fillText(isRec ? "REC ●" : "PLAY ►", 44, 68);
-
         ovCtx.textAlign = "right";
         ovCtx.fillText("SP // VHS", CANVAS_W - 44, 68);
-
         ovCtx.font = '400 30px "VT323", monospace';
         ovCtx.textAlign = "left";
         ovCtx.fillText("SLP  CH-03", 44, CANVAS_H - 58);
       } else if (hudStyle === "super8") {
-        // Subtle 8mm edge print code
         ovCtx.font = '600 15px "IBM Plex Mono", monospace';
         ovCtx.fillStyle = "rgba(232, 198, 140, 0.52)";
         ovCtx.textAlign = "right";
         ovCtx.fillText("KODACHROME 40 // SUPER 8", CANVAS_W - 44, 52);
       }
-
       ovCtx.restore();
     }
 
-    // 1b. Optional center manual focus crosshair
-    if (toggleCrosshair.checked) {
+    // 1b. Optional Center Target Crosshair
+    if (toggleCrosshair.checked && activeStyle.id !== "none") {
       ovCtx.save();
       const cx = CANVAS_W / 2;
       const cy = CANVAS_H / 2;
@@ -753,7 +999,6 @@
       ovCtx.beginPath();
       ovCtx.arc(cx, cy, 42, 0, Math.PI * 2);
       ovCtx.stroke();
-
       ovCtx.beginPath();
       ovCtx.moveTo(cx - 58, cy);
       ovCtx.lineTo(cx - 24, cy);
@@ -767,54 +1012,25 @@
       ovCtx.restore();
     }
 
-    // 2. Kodak 90s Date Stamp
-    if (toggleDateStamp.checked) {
+    // 2. Kodak 90s Date Stamp (skipped in "Sem efeito")
+    if (toggleDateStamp.checked && activeStyle.id !== "none") {
       ovCtx.save();
       const now = new Date();
       const yy = String(now.getFullYear()).slice(-2);
       const mm = String(now.getMonth() + 1).padStart(2, "0");
       const dd = String(now.getDate()).padStart(2, "0");
-      const stamp = `'${yy} ${mm} ${dd}`;
-
       ovCtx.font = '400 32px "VT323", monospace';
       ovCtx.textAlign = "right";
       ovCtx.shadowColor = "rgba(255, 80, 10, 0.75)";
       ovCtx.shadowBlur = 8;
       ovCtx.fillStyle = "#ff6d1f";
-      ovCtx.fillText(stamp, CANVAS_W - 44, CANVAS_H - 58);
+      ovCtx.fillText(`'${yy} ${mm} ${dd}`, CANVAS_W - 44, CANVAS_H - 58);
       ovCtx.restore();
     }
 
-    // 3. Multi-Layer Retro Typography (draggable, mixable fonts, vintage colors & 3D shadows)
-    function measureTracked(text, tracking) {
-      if (!tracking) return ovCtx.measureText(text).width;
-      let w = 0;
-      for (let i = 0; i < text.length; i++) {
-        w += ovCtx.measureText(text[i]).width + (i < text.length - 1 ? tracking : 0);
-      }
-      return w;
-    }
-
-    function drawTrackedText(text, x, y, tracking, isStroke) {
-      if (!tracking) {
-        if (isStroke) ovCtx.strokeText(text, x, y);
-        else ovCtx.fillText(text, x, y);
-        return;
-      }
-      const totalW = measureTracked(text, tracking);
-      let cursor = x - totalW / 2;
-      const prevAlign = ovCtx.textAlign;
-      ovCtx.textAlign = "left";
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        if (isStroke) ovCtx.strokeText(ch, cursor, y);
-        else ovCtx.fillText(ch, cursor, y);
-        cursor += ovCtx.measureText(ch).width + tracking;
-      }
-      ovCtx.textAlign = prevAlign;
-    }
-
+    // 3. Multi-Layer Retro Typography (physically blended inside the WebGL camera shader!)
     textLayers.forEach((layer) => {
+      if (editingLayer && editingLayer.id === layer.id) return; // hide duplicate while editing live
       const rawText = layer.text.trim();
       if (!rawText) {
         layer.bounds = null;
@@ -822,17 +1038,15 @@
       }
 
       ovCtx.save();
-      const fDef = FONT_DEFS[layer.font] || FONT_DEFS.cinema;
-      const size = layer.size || 40;
-      const tracking = layer.tracking || 0;
+      const fDef = FONT_MAP[layer.font] || FONT_LIST[0];
+      const size = layer.size || 46;
       const scaleX = fDef.scaleX || 1.0;
 
-      ovCtx.font = `${fDef.style || "normal"} ${fDef.weight} ${size}px ${fDef.family}`;
-      ovCtx.textAlign = "center";
+      ovCtx.font = `${fDef.style} ${fDef.weight} ${size}px ${fDef.family}`;
+      ovCtx.textAlign = layer.align || "center";
       ovCtx.textBaseline = "middle";
 
-      // Wrap per manual newline + max width
-      const maxWidth = (CANVAS_W - 88) / scaleX;
+      const maxWidth = (CANVAS_W - 96) / scaleX;
       const paragraphs = rawText.split(/\r?\n/);
       const lines = [];
 
@@ -845,7 +1059,7 @@
         let current = "";
         for (const w of words) {
           const test = current ? `${current} ${w}` : w;
-          if (measureTracked(test, tracking) > maxWidth && current) {
+          if (ovCtx.measureText(test).width > maxWidth && current) {
             lines.push(current);
             current = w;
           } else {
@@ -855,67 +1069,73 @@
         if (current) lines.push(current);
       });
 
-      const lineHeight = size * 1.08;
+      const lineHeight = size * 1.15;
       const totalHeight = lines.length * lineHeight;
       let maxLineW = 0;
       lines.forEach((ln) => {
-        maxLineW = Math.max(maxLineW, measureTracked(ln, tracking) * scaleX);
+        maxLineW = Math.max(maxLineW, ovCtx.measureText(ln).width * scaleX);
       });
 
-      // Cache generous hit-box for smooth touch/mouse dragging
-      const padHit = 36;
+      const padX = 22;
+      const padY = 14;
+      const boxW = maxLineW + padX * 2;
+      const boxH = totalHeight + padY * 2;
+
+      const padHit = 28;
       layer.bounds = {
-        x1: layer.x - maxLineW / 2 - padHit,
-        x2: layer.x + maxLineW / 2 + padHit,
-        y1: layer.y - totalHeight / 2 - padHit,
-        y2: layer.y + totalHeight / 2 + padHit,
+        x1: layer.x - boxW / 2 - padHit,
+        x2: layer.x + boxW / 2 + padHit,
+        y1: layer.y - boxH / 2 - padHit,
+        y2: layer.y + boxH / 2 + padHit,
       };
 
       ovCtx.translate(layer.x, layer.y);
-      if (layer.rotation) {
-        ovCtx.rotate((layer.rotation * Math.PI) / 180);
+
+      // Optional Rounded Pill Background (Instagram [A] Box Dark / Box Cream)
+      if (layer.bgStyle === "box_dark" || layer.bgStyle === "box_light") {
+        ovCtx.fillStyle =
+          layer.bgStyle === "box_dark"
+            ? "rgba(14, 13, 12, 0.88)"
+            : "rgba(241, 234, 216, 0.94)";
+        drawRoundRect(ovCtx, -boxW / 2, -boxH / 2, boxW, boxH, 16);
+        ovCtx.fill();
       }
+
       ovCtx.scale(scaleX, 1);
+
+      const textAnchorX =
+        layer.align === "left"
+          ? (-maxLineW / 2) / scaleX
+          : layer.align === "right"
+          ? (maxLineW / 2) / scaleX
+          : 0;
 
       lines.forEach((line, i) => {
         const ly = (i - (lines.length - 1) / 2) * lineHeight;
 
-        if (layer.shadow === "retro80_3d") {
-          // Layered 80s purple/magenta 3D extruded shadow (like "Best Fonts for That 80s Look")
-          const steps = Math.max(5, Math.round(size * 0.14));
-          for (let s = steps; s >= 1; s--) {
-            ovCtx.fillStyle = s > steps * 0.5 ? "#5a1d68" : "#9c339c";
-            drawTrackedText(line, s * 1.15, ly + s * 1.25, tracking, false);
-          }
-          ovCtx.strokeStyle = "#4b1652";
-          ovCtx.lineWidth = Math.max(2, size * 0.05);
+        if (layer.bgStyle === "classic") {
+          ovCtx.fillStyle = "rgba(12, 10, 8, 0.86)";
+          ovCtx.fillText(line, textAnchorX + 2.5, ly + 2.5);
+          ovCtx.strokeStyle = "rgba(12, 10, 8, 0.9)";
+          ovCtx.lineWidth = Math.max(3, size * 0.1);
           ovCtx.lineJoin = "round";
-          drawTrackedText(line, 0, ly, tracking, true);
-        } else if (layer.shadow === "warm70_3d") {
-          // Layered 70s warm orange/rust shadow (like "Magical Night" / "Santa Monica")
-          const steps = Math.max(3, Math.round(size * 0.08));
-          for (let s = steps; s >= 1; s--) {
-            ovCtx.fillStyle = s > steps * 0.5 ? "#7a2515" : "#d95b26";
-            drawTrackedText(line, s * 1.0, ly + s * 1.1, tracking, false);
-          }
-        } else if (layer.shadow === "classic") {
-          // Classic movie subtitle: subtle analog black outline + soft-hard shadow
-          ovCtx.fillStyle = "rgba(12, 10, 8, 0.85)";
-          drawTrackedText(line, 2.5, ly + 2.5, tracking, false);
-          ovCtx.strokeStyle = "rgba(12, 10, 8, 0.88)";
-          ovCtx.lineWidth = Math.max(3, size * 0.095);
-          ovCtx.lineJoin = "round";
-          drawTrackedText(line, 0, ly, tracking, true);
-        } else if (layer.shadow === "soft") {
-          ovCtx.shadowColor = "rgba(10, 8, 6, 0.65)";
-          ovCtx.shadowBlur = Math.max(9, size * 0.24);
+          ovCtx.strokeText(line, textAnchorX, ly);
+        } else if (layer.bgStyle === "soft") {
+          ovCtx.shadowColor = "rgba(10, 8, 6, 0.68)";
+          ovCtx.shadowBlur = Math.max(10, size * 0.25);
           ovCtx.shadowOffsetX = 0;
           ovCtx.shadowOffsetY = 2;
         }
 
-        // Main vintage text fill
-        ovCtx.fillStyle = layer.color || "#f1ead8";
-        drawTrackedText(line, 0, ly, tracking, false);
+        let fillCol = layer.color || "#f1ead8";
+        if (
+          layer.bgStyle === "box_light" &&
+          (fillCol.toLowerCase() === "#f1ead8" || fillCol.toLowerCase() === "#ffffff")
+        ) {
+          fillCol = "#161412";
+        }
+        ovCtx.fillStyle = fillCol;
+        ovCtx.fillText(line, textAnchorX, ly);
       });
 
       ovCtx.restore();
@@ -925,7 +1145,9 @@
     overlayDirty = false;
   }
 
-  // Camera management (Screen 1)
+  // ============================================================
+  // CAMERA, GALLERY UPLOAD & CAPTURE TO EDITOR (Screen 1 -> Screen 2)
+  // ============================================================
   function stopStream() {
     if (activeStream) {
       activeStream.getTracks().forEach((t) => t.stop());
@@ -967,8 +1189,7 @@
       await sourceVideo.play();
       mode = "camera";
       emptyState.hidden = true;
-    } catch (err) {
-      // Fallback without audio if mic permission was denied
+    } catch (_) {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode },
@@ -981,7 +1202,7 @@
         await sourceVideo.play();
         mode = "camera";
         emptyState.hidden = true;
-      } catch (err2) {
+      } catch (__) {
         mode = "none";
         emptyState.hidden = false;
       }
@@ -990,14 +1211,22 @@
 
   btnStartCam.addEventListener("click", startCamera);
   btnBackToCam.addEventListener("click", startCamera);
-  if (btnRetakePhoto) btnRetakePhoto.addEventListener("click", startCamera);
 
   btnFlipCam.addEventListener("click", () => {
     facingMode = facingMode === "environment" ? "user" : "environment";
     if (mode === "camera") startCamera();
   });
 
-  // Load Video Blob/URL into Screen 2 Editor
+  function setCaptureMode(next) {
+    captureMode = next;
+    modePhotoBtn.classList.toggle("active", next === "photo");
+    modeVideoBtn.classList.toggle("active", next === "video");
+    btnMainShutter.classList.toggle("video-mode", next === "video");
+  }
+
+  modePhotoBtn.addEventListener("click", () => setCaptureMode("photo"));
+  modeVideoBtn.addEventListener("click", () => setCaptureMode("video"));
+
   function openVideoInEditor(url, mirrored = false) {
     stopStream();
     revokeCurrentUrl();
@@ -1021,7 +1250,6 @@
     setScreen("editor");
   }
 
-  // Upload Photo or Video -> Opens directly in Screen 2 Editor
   function handleMediaUpload(file) {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -1059,7 +1287,7 @@
     });
   }
 
-  // Uploaded Video Playback Controls
+  // Video Scrubber Controls
   btnPlayPause.addEventListener("click", () => {
     if (sourceVideo.paused) {
       sourceVideo.play();
@@ -1088,34 +1316,14 @@
     }
   });
 
-  // ============================================================
-  // SCREEN 1 CAPTURE -> TRANSITION TO SCREEN 2 POST-CAPTURE EDITOR
-  // ============================================================
-  let captureMode = "photo";
-  let holdRecTimer = null;
-  let startedByHold = false;
-
-  function setCaptureMode(next) {
-    captureMode = next;
-    modePhotoBtn.classList.toggle("active", next === "photo");
-    modeVideoBtn.classList.toggle("active", next === "video");
-    btnMainShutter.classList.toggle("video-mode", next === "video");
-  }
-
-  modePhotoBtn.addEventListener("click", () => setCaptureMode("photo"));
-  modeVideoBtn.addEventListener("click", () => setCaptureMode("video"));
-
   function captureCameraPhotoToEditor() {
     if (mode !== "camera" || sourceVideo.readyState < 2) return;
     audioEngine.playShutterClick();
-    if (shutterFlash) {
-      shutterFlash.classList.add("flash-on");
-      requestAnimationFrame(() => {
-        setTimeout(() => shutterFlash.classList.remove("flash-on"), 45);
-      });
-    }
+    shutterFlash.classList.add("flash-on");
+    requestAnimationFrame(() => {
+      setTimeout(() => shutterFlash.classList.remove("flash-on"), 45);
+    });
 
-    // Freeze RAW frame (pre-filter) so user can freely switch styles & add text in Screen 2!
     const snap = document.createElement("canvas");
     snap.width = sourceVideo.videoWidth || 720;
     snap.height = sourceVideo.videoHeight || 1280;
@@ -1183,63 +1391,17 @@
     recordingBadge.hidden = true;
   }
 
-  btnMainShutter.addEventListener("pointerdown", (e) => {
-    if (mode !== "camera") return;
-    e.preventDefault();
-    startedByHold = false;
-
-    if (captureMode === "photo") {
-      holdRecTimer = setTimeout(() => {
-        startedByHold = true;
-        audioEngine.playTapeClunk();
-        startRawCameraRecording();
-      }, 300);
-    }
-  });
-
-  function handleShutterRelease() {
-    if (holdRecTimer) {
-      clearTimeout(holdRecTimer);
-      holdRecTimer = null;
-    }
-    if (mode !== "camera") return;
-
-    if (startedByHold) {
-      startedByHold = false;
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        audioEngine.playTapeClunk();
-        stopRawCameraRecording();
-      }
-      return;
-    }
-
-    if (captureMode === "photo") {
-      captureCameraPhotoToEditor();
-    } else {
-      audioEngine.playTapeClunk();
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        stopRawCameraRecording();
-      } else {
-        startRawCameraRecording();
-      }
-    }
+  // ============================================================
+  // SCREEN 2 EXPORT: SALVAR & COMPARTILHAR NOS STORIES
+  // ============================================================
+  function downloadBlob(blob, filename) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }
 
-  btnMainShutter.addEventListener("pointerup", handleShutterRelease);
-  btnMainShutter.addEventListener("pointercancel", () => {
-    if (holdRecTimer) {
-      clearTimeout(holdRecTimer);
-      holdRecTimer = null;
-    }
-    if (startedByHold && mediaRecorder && mediaRecorder.state === "recording") {
-      startedByHold = false;
-      stopRawCameraRecording();
-    }
-  });
-
-  // ============================================================
-  // SCREEN 2 EXPORT: SAVE OR SHARE (PHOTO & EDITED VIDEO)
-  // ============================================================
   async function deliverFile(blob, filename, mimeType, preferShare) {
     if (preferShare && navigator.canShare) {
       const file = new File([blob], filename, { type: mimeType });
@@ -1258,6 +1420,7 @@
   function exportCurrentMedia(preferShare) {
     if (isExportingVideo || mode === "none") return;
     closeAllSheets();
+    closeEditorEffects();
 
     if (mode === "image") {
       glCanvas.toBlob(
@@ -1328,16 +1491,11 @@
 
   btnDownloadExport.addEventListener("click", () => exportCurrentMedia(false));
   btnShareExport.addEventListener("click", () => exportCurrentMedia(true));
+  btnShareNextArrow.addEventListener("click", () => exportCurrentMedia(true));
 
-  function downloadBlob(blob, filename) {
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-  }
-
-  // Cover crop calculation for 9:16
+  // ============================================================
+  // MAIN RENDER LOOP
+  // ============================================================
   function computeCoverScale(srcW, srcH) {
     if (!srcW || !srcH) return [1, 1];
     const targetAspect = CANVAS_W / CANVAS_H;
@@ -1348,7 +1506,6 @@
     return [1, srcAspect / targetAspect];
   }
 
-  // Main Render Loop
   function frame(now) {
     const dt = Math.min(0.1, (now - lastFrameTime) * 0.001);
     lastFrameTime = now;
@@ -1377,7 +1534,7 @@
     const activeStyle = styleLibrary[activeStyleIdx];
     renderer.render({
       time: now * 0.001,
-      styleMode: activeStyle ? activeStyle.shaderMode : 6,
+      styleMode: activeStyle ? activeStyle.shaderMode : -1,
       lutIntensity: Number(lutIntensityInput.value) / 100,
       grain: Number(fxGrain.value) / 100,
       chroma: Number(fxChroma.value) / 100,
@@ -1427,7 +1584,6 @@
     if (btnInstallApp) btnInstallApp.hidden = true;
   });
 
-  // Try starting camera automatically on load
   startCamera();
   requestAnimationFrame(frame);
 })();

@@ -50,6 +50,16 @@ function buildLUTData(transformFn) {
 
 const BUILTIN_STYLES = [
   {
+    id: "none",
+    name: "Sem efeito",
+    tag: "Câmera Limpa",
+    swatch: "linear-gradient(135deg, #2a2a2c, #18181a)",
+    shaderMode: -1,
+    hudStyle: "none",
+    defaults: { grain: 0, chroma: 0, glitch: 0, vignette: 0 },
+    data: buildLUTData((r, g, b) => [r, g, b]),
+  },
+  {
     id: "super8_reel",
     name: "Super 8 Reel",
     tag: "Película 8mm + Perfuração",

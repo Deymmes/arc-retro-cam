@@ -163,6 +163,14 @@ const FRAGMENT_SHADER = `
       return;
     }
 
+    // Clean "No Effect" mode (still composites text layers cleanly!)
+    if (u_styleMode < -0.5) {
+      vec3 raw = texture2D(u_media, toMediaUV(uv)).rgb;
+      vec4 ov = texture2D(u_overlay, clamp(uv, 0.0, 1.0));
+      gl_FragColor = vec4(mix(raw, ov.rgb, ov.a), 1.0);
+      return;
+    }
+
     // 1. Style-specific physical motion / screen geometry (moves BOTH media & text together!)
     if (mode == 0.0) {
       // Super 8 projector gate weave
