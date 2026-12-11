@@ -28,19 +28,23 @@
   const btnFlipCam = document.getElementById("btnFlipCam");
   const btnBackToCam = document.getElementById("btnBackToCam");
   const mediaInput = document.getElementById("mediaInput");
+  const mediaInputEmpty = document.getElementById("mediaInputEmpty");
   const cubeInput = document.getElementById("cubeInput");
   const cubeStatus = document.getElementById("cubeStatus");
+  const activeStyleBadge = document.getElementById("activeStyleBadge");
+  const bottomDock = document.getElementById("bottomDock");
+  const shutterFlash = document.getElementById("shutterFlash");
 
   const videoBar = document.getElementById("videoBar");
   const btnPlayPause = document.getElementById("btnPlayPause");
   const videoSeek = document.getElementById("videoSeek");
   const btnMuteVideo = document.getElementById("btnMuteVideo");
 
-  const btnSnapPhoto = document.getElementById("btnSnapPhoto");
-  const btnRecordVideo = document.getElementById("btnRecordVideo");
+  const btnMainShutter = document.getElementById("btnMainShutter");
+  const modePhotoBtn = document.getElementById("modePhotoBtn");
+  const modeVideoBtn = document.getElementById("modeVideoBtn");
   const btnFilmSplice = document.getElementById("btnFilmSplice");
   const btnTestSplice = document.getElementById("btnTestSplice");
-  const recordBtnLabel = document.getElementById("recordBtnLabel");
   const recordingBadge = document.getElementById("recordingBadge");
   const recTimer = document.getElementById("recTimer");
   const recIndicator = document.getElementById("recIndicator");
@@ -119,44 +123,89 @@
     );
   }
 
-  // Populate Style Cards
+  const STYLE_BADGES = {
+    super8_reel: { code: "S8", short: "Super 8" },
+    retrospectiva_lofi: { code: "LO", short: "Lo-Fi" },
+    handycam_y2k: { code: "DV", short: "Y2K DV" },
+    vinil_postal_70: { code: "70", short: "Vinil '70" },
+    arc_cassette_79: { code: "79", short: "ARC 79" },
+    vhs_tape_89: { code: "VH", short: "VHS '89" },
+    kodak_35mm: { code: "35", short: "Kodak" },
+  };
+
+  // Populate Instagram-Style Circular Filter Carousel
   function renderFilterGrid() {
     filterGrid.innerHTML = "";
     styleLibrary.forEach((style, idx) => {
+      const badge = STYLE_BADGES[style.id] || {
+        code: style.name.slice(0, 2).toUpperCase(),
+        short: style.name,
+      };
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = `filter-card${idx === activeStyleIdx ? " active" : ""}`;
+      btn.className = `filter-bubble${idx === activeStyleIdx ? " active" : ""}`;
       btn.innerHTML = `
-        <span class="filter-swatch" style="background: ${style.swatch || "#888"}"></span>
-        <span class="filter-meta">
-          <span class="filter-name">${style.name}</span>
-          <span class="filter-tag">${style.tag || "Estilo"}</span>
+        <span class="bubble-ring">
+          <span class="bubble-swatch" style="background: ${style.swatch || "#888"}">${badge.code}</span>
         </span>
+        <span class="bubble-label">${badge.short}</span>
       `;
       btn.addEventListener("click", () => {
         activeStyleIdx = idx;
         renderer.setLUT(styleLibrary[idx].data);
         applyStyleDefaults(styleLibrary[idx]);
         audioEngine.playTapeClunk();
+        if (activeStyleBadge) activeStyleBadge.textContent = styleLibrary[idx].name;
         overlayDirty = true;
         renderFilterGrid();
+        const activeBtn = filterGrid.querySelector(".filter-bubble.active");
+        if (activeBtn) {
+          activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+        }
       });
       filterGrid.appendChild(btn);
     });
+    if (activeStyleBadge && styleLibrary[activeStyleIdx]) {
+      activeStyleBadge.textContent = styleLibrary[activeStyleIdx].name;
+    }
   }
 
   renderer.setLUT(styleLibrary[activeStyleIdx].data);
   applyStyleDefaults(styleLibrary[activeStyleIdx]);
   renderFilterGrid();
 
-  // Tabs
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-    });
+  // Translucent Sliding Bottom Sheets (Instagram Tools)
+  const toolTriggers = document.querySelectorAll(".tool-trigger[data-sheet]");
+  const allSheets = document.querySelectorAll(".bottom-sheet");
+  let activeSheetName = null;
+
+  function closeAllSheets() {
+    activeSheetName = null;
+    allSheets.forEach((s) => (s.hidden = true));
+    toolTriggers.forEach((b) => b.classList.remove("active-tool"));
+    if (bottomDock) bottomDock.classList.remove("sheet-open");
+  }
+
+  function openSheet(name) {
+    if (activeSheetName === name) {
+      closeAllSheets();
+      return;
+    }
+    closeAllSheets();
+    const target = document.getElementById(`sheet-${name}`);
+    if (!target) return;
+    activeSheetName = name;
+    target.hidden = false;
+    toolTriggers.forEach((b) => b.classList.toggle("active-tool", b.dataset.sheet === name));
+    if (bottomDock) bottomDock.classList.add("sheet-open");
+  }
+
+  toolTriggers.forEach((btn) => {
+    btn.addEventListener("click", () => openSheet(btn.dataset.sheet));
+  });
+
+  document.querySelectorAll("[data-close-sheet]").forEach((btn) => {
+    btn.addEventListener("click", closeAllSheets);
   });
 
   // Slider value labels
@@ -901,11 +950,9 @@
     if (mode === "camera") startCamera();
   });
 
-  // Upload Photo or Video
-  mediaInput.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
+  // Upload Photo or Video (works from both main gallery button and empty state)
+  function handleMediaUpload(file) {
     if (!file) return;
-
     stopStream();
     sourceVideo.srcObject = null;
     const url = URL.createObjectURL(file);
@@ -926,6 +973,7 @@
       btnBackToCam.hidden = false;
       btnPlayPause.textContent = "❚❚";
       btnMuteVideo.textContent = "🔊";
+      setCaptureMode("video");
     } else if (file.type.startsWith("image/")) {
       audioEngine.detachMicStream();
       audioEngine.setVideoGain(true);
@@ -936,11 +984,23 @@
         emptyState.hidden = true;
         videoBar.hidden = true;
         btnBackToCam.hidden = false;
+        setCaptureMode("photo");
       };
       img.src = url;
     }
+  }
+
+  mediaInput.addEventListener("change", (e) => {
+    handleMediaUpload(e.target.files?.[0]);
     mediaInput.value = "";
   });
+
+  if (mediaInputEmpty) {
+    mediaInputEmpty.addEventListener("change", (e) => {
+      handleMediaUpload(e.target.files?.[0]);
+      mediaInputEmpty.value = "";
+    });
+  }
 
   // Uploaded Video Playback Controls
   btnPlayPause.addEventListener("click", () => {
@@ -1010,10 +1070,30 @@
     exportToast.hidden = true;
   });
 
-  // Photo Capture
-  btnSnapPhoto.addEventListener("click", () => {
+  // Capture Mode (FOTO | VÍDEO) + Dynamic Instagram Shutter (Tap = Photo, Hold = Video)
+  let captureMode = "photo";
+  let holdRecTimer = null;
+  let startedByHold = false;
+
+  function setCaptureMode(next) {
+    captureMode = next;
+    modePhotoBtn.classList.toggle("active", next === "photo");
+    modeVideoBtn.classList.toggle("active", next === "video");
+    btnMainShutter.classList.toggle("video-mode", next === "video");
+  }
+
+  modePhotoBtn.addEventListener("click", () => setCaptureMode("photo"));
+  modeVideoBtn.addEventListener("click", () => setCaptureMode("video"));
+
+  function takePhoto() {
     if (mode === "none") return;
     audioEngine.playShutterClick();
+    if (shutterFlash) {
+      shutterFlash.classList.add("flash-on");
+      requestAnimationFrame(() => {
+        setTimeout(() => shutterFlash.classList.remove("flash-on"), 40);
+      });
+    }
     glCanvas.toBlob(
       (blob) => {
         if (!blob) return;
@@ -1022,16 +1102,60 @@
       "image/png",
       0.95
     );
+  }
+
+  btnMainShutter.addEventListener("pointerdown", (e) => {
+    if (mode === "none") return;
+    e.preventDefault();
+    startedByHold = false;
+
+    if (captureMode === "photo") {
+      // Hold >= 300ms starts instant Instagram-style video recording
+      holdRecTimer = setTimeout(() => {
+        startedByHold = true;
+        audioEngine.playTapeClunk();
+        startRecording();
+      }, 300);
+    }
   });
 
-  // Video Recording
-  btnRecordVideo.addEventListener("click", () => {
+  function handleShutterRelease() {
+    if (holdRecTimer) {
+      clearTimeout(holdRecTimer);
+      holdRecTimer = null;
+    }
     if (mode === "none") return;
-    audioEngine.playTapeClunk();
-    if (mediaRecorder && mediaRecorder.state === "recording") {
-      stopRecording();
+
+    if (startedByHold) {
+      startedByHold = false;
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        audioEngine.playTapeClunk();
+        stopRecording();
+      }
+      return;
+    }
+
+    if (captureMode === "photo") {
+      takePhoto();
     } else {
-      startRecording();
+      audioEngine.playTapeClunk();
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording();
+      } else {
+        startRecording();
+      }
+    }
+  }
+
+  btnMainShutter.addEventListener("pointerup", handleShutterRelease);
+  btnMainShutter.addEventListener("pointercancel", () => {
+    if (holdRecTimer) {
+      clearTimeout(holdRecTimer);
+      holdRecTimer = null;
+    }
+    if (startedByHold && mediaRecorder && mediaRecorder.state === "recording") {
+      startedByHold = false;
+      stopRecording();
     }
   });
 
@@ -1068,10 +1192,9 @@
 
     mediaRecorder.start(200);
     recordStartTime = Date.now();
-    btnRecordVideo.classList.add("recording");
+    btnMainShutter.classList.add("recording");
     recIndicator.classList.add("recording");
     recordingBadge.hidden = false;
-    recordBtnLabel.textContent = "PARAR";
     overlayDirty = true;
 
     recordInterval = setInterval(() => {
@@ -1087,10 +1210,9 @@
       mediaRecorder.stop();
     }
     clearInterval(recordInterval);
-    btnRecordVideo.classList.remove("recording");
+    btnMainShutter.classList.remove("recording");
     recIndicator.classList.remove("recording");
     recordingBadge.hidden = true;
-    recordBtnLabel.textContent = "GRAVAR";
   }
 
   function downloadBlob(blob, filename) {

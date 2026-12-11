@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#121110" />
+  <meta name="theme-color" content="#0a0908" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ARC // 79" />
@@ -17,312 +17,342 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top bar -->
-    <header class="top-bar">
-      <div class="brand">
-        <span class="rec-dot" id="recIndicator"></span>
-        <span class="brand-title">ARC // 79</span>
-        <span class="brand-tag">9:16 STORIES</span>
-      </div>
-      <div class="top-actions">
-        <button class="icon-btn install-btn" id="btnInstallApp" title="Instalar como app" hidden>
-          ⬇ APP
-        </button>
-        <button class="icon-btn" id="btnCompareOrig" title="Segure para ver original" aria-label="Ver original">
-          👁 ORIG
-        </button>
-        <button class="icon-btn" id="btnFlipCam" title="Alternar câmera" aria-label="Alternar câmera">
-          ↻ CAM
-        </button>
-        <label class="icon-btn upload-btn" title="Abrir foto ou vídeo">
-          + MÍDIA
-          <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
-        </label>
-        <button class="icon-btn" id="btnBackToCam" title="Voltar para câmera ao vivo" hidden>
-          ● VIVO
-        </button>
-      </div>
-    </header>
+  <div class="story-stage">
+    <!-- Full-screen 9:16 Canvas -->
+    <div class="viewport-frame" id="viewportFrame">
+      <canvas id="glCanvas"></canvas>
 
-    <!-- 9:16 Viewport -->
-    <main class="viewport-wrap">
-      <div class="viewport-frame">
-        <canvas id="glCanvas"></canvas>
-        <div class="drag-overlay" id="dragOverlay" hidden>
-          <div class="center-guide" id="centerGuide" hidden></div>
-          <div class="drag-box" id="dragBox"></div>
-        </div>
-        <div class="viewport-empty" id="emptyState">
-          <p class="mono-label">SEM SINAL DE CÂMERA</p>
-          <p class="empty-sub">Permita o acesso à câmera ou carregue uma foto/vídeo.</p>
+      <!-- Drag Snap Guides (never baked into exports) -->
+      <div class="drag-overlay" id="dragOverlay" hidden>
+        <div class="center-guide" id="centerGuide" hidden></div>
+        <div class="drag-box" id="dragBox"></div>
+      </div>
+
+      <!-- Camera Flash Feedback -->
+      <div class="shutter-flash" id="shutterFlash"></div>
+
+      <!-- Empty / Permission State -->
+      <div class="viewport-empty" id="emptyState">
+        <p class="mono-label">ARC // 79</p>
+        <p class="empty-sub">Ative a câmera ou abra uma foto/vídeo da galeria.</p>
+        <div class="empty-actions">
           <button class="primary-btn" id="btnStartCam">ATIVAR CÂMERA</button>
+          <label class="glass-pill-btn">
+            ABRIR GALERIA
+            <input type="file" id="mediaInputEmpty" accept="image/*,video/*" hidden />
+          </label>
         </div>
+      </div>
+
+      <!-- Floating Top Bar (Instagram Stories Style) -->
+      <header class="floating-top">
+        <div class="top-left">
+          <button class="glass-circle" id="btnBackToCam" title="Voltar para câmera ao vivo" hidden>✕</button>
+          <div class="live-pill" id="liveBrandPill">
+            <span class="rec-dot" id="recIndicator"></span>
+            <span id="activeStyleBadge">Super 8 Reel</span>
+          </div>
+          <button class="glass-pill-btn install-btn" id="btnInstallApp" hidden>⬇ APP</button>
+        </div>
+
         <div class="recording-badge" id="recordingBadge" hidden>
           <span class="blink-dot"></span>
           <span id="recTimer">00:00</span>
         </div>
-      </div>
 
-      <!-- Video playback bar (only when a video file is loaded) -->
-      <div class="video-bar" id="videoBar" hidden>
-        <button class="mini-btn" id="btnPlayPause">▶</button>
+        <div class="top-right">
+          <button class="glass-circle tool-trigger" data-sheet="text" title="Texto & Fontes" aria-label="Texto">
+            <span class="aa-glyph">Aa</span>
+          </button>
+          <button class="glass-circle tool-trigger" data-sheet="fx" title="Ajuste fino & Zoom" aria-label="Ajustes">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="currentColor"/></svg>
+          </button>
+          <button class="glass-circle tool-trigger" data-sheet="audio" title="Áudio Retrô" aria-label="Áudio">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </button>
+          <button class="glass-circle" id="btnCompareOrig" title="Segure para ver original" aria-label="Original">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Side Quick Action (Film Splice Cut) -->
+      <aside class="side-rail">
+        <button class="glass-circle splice-rail-btn" id="btnFilmSplice" title="Corte de Filme (som + flash)">
+          ⚡
+        </button>
+        <label class="glass-circle" title="Importar LUT .cube">
+          <span class="cube-glyph">.cube</span>
+          <input type="file" id="cubeInput" accept=".cube" hidden />
+        </label>
+      </aside>
+
+      <!-- Floating Gallery Video Playback Bar -->
+      <div class="floating-video-bar" id="videoBar" hidden>
+        <button class="mini-glass" id="btnPlayPause">❚❚</button>
         <input type="range" id="videoSeek" min="0" max="100" value="0" step="0.1" />
-        <button class="mini-btn" id="btnMuteVideo">🔊</button>
+        <button class="mini-glass" id="btnMuteVideo">🔊</button>
       </div>
-    </main>
 
-    <!-- Capture Controls -->
-    <section class="capture-dock">
-      <button class="capture-btn photo-btn" id="btnSnapPhoto" title="Tirar Foto">
-        <span class="shutter-inner"></span>
-        <span class="btn-label">FOTO</span>
-      </button>
-
-      <button class="capture-btn video-btn" id="btnRecordVideo" title="Gravar Vídeo">
-        <span class="rec-inner"></span>
-        <span class="btn-label" id="recordBtnLabel">GRAVAR</span>
-      </button>
-
-      <button class="capture-btn splice-btn" id="btnFilmSplice" title="Disparar corte de filme antigo (som + flash)">
-        <span class="splice-icon">⚡</span>
-        <span class="btn-label">CORTE</span>
-      </button>
-    </section>
-
-    <!-- Post-capture Share / Save Bar -->
-    <div class="export-toast" id="exportToast" hidden>
-      <span class="export-info" id="exportInfo">Mídia pronta</span>
-      <div class="export-actions">
-        <button type="button" class="primary-btn compact-btn" id="btnShareExport">COMPARTILHAR</button>
-        <button type="button" class="secondary-btn" id="btnDownloadExport">BAIXAR</button>
-        <button type="button" class="mini-btn" id="btnCloseExport">✕</button>
-      </div>
-    </div>
-
-    <!-- Tabbed Control Deck -->
-    <section class="control-deck">
-      <nav class="deck-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="luts" role="tab">ESTILOS</button>
-        <button class="tab-btn" data-tab="fx" role="tab">AJUSTE</button>
-        <button class="tab-btn" data-tab="text" role="tab">TEXTO</button>
-        <button class="tab-btn" data-tab="audio" role="tab">ÁUDIO</button>
-      </nav>
-
-      <!-- Tab: LUTs -->
-      <div class="tab-panel active" id="tab-luts">
-        <div class="filter-grid" id="filterGrid"></div>
-
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>INTENSIDADE DO FILTRO</span>
-            <span class="val" id="valLutIntensity">100%</span>
-          </div>
-          <input type="range" id="lutIntensity" min="0" max="100" value="100" />
+      <!-- Post-Capture Share / Save Banner -->
+      <div class="export-toast" id="exportToast" hidden>
+        <span class="export-info" id="exportInfo">Story pronto</span>
+        <div class="export-actions">
+          <button type="button" class="primary-btn compact-btn" id="btnShareExport">STORIES / SALVAR</button>
+          <button type="button" class="glass-pill-btn" id="btnDownloadExport">BAIXAR</button>
+          <button type="button" class="mini-glass" id="btnCloseExport">✕</button>
         </div>
+      </div>
 
-        <div class="cube-import">
-          <label class="secondary-btn">
-            IMPORTAR .CUBE PRÓPRIO
-            <input type="file" id="cubeInput" accept=".cube" hidden />
+      <!-- Bottom Instagram-Style Camera Dock -->
+      <footer class="bottom-dock" id="bottomDock">
+        <!-- Horizontal Circular Filter Carousel -->
+        <div class="filter-carousel" id="filterGrid" aria-label="Estilos de câmera"></div>
+
+        <!-- Primary Action Row: Gallery | Dynamic Shutter | Flip Camera -->
+        <div class="shutter-row">
+          <label class="gallery-thumb-btn" title="Abrir foto ou vídeo da galeria">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+            <input type="file" id="mediaInput" accept="image/*,video/*" hidden />
           </label>
-          <span class="cube-hint" id="cubeStatus">7 estilos físicos completos</span>
-        </div>
-      </div>
 
-      <!-- Tab: FX -->
-      <div class="tab-panel" id="tab-fx">
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>GRÃO / RUÍDO (FILME)</span>
-            <span class="val" id="valGrain">32%</span>
+          <button class="ig-shutter" id="btnMainShutter" aria-label="Tirar foto ou gravar vídeo">
+            <span class="ig-shutter-ring"></span>
+            <span class="ig-shutter-core"></span>
+          </button>
+
+          <button class="flip-circle-btn" id="btnFlipCam" title="Alternar câmera" aria-label="Alternar câmera">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+        </div>
+
+        <!-- Mode Switcher (FOTO | VÍDEO) -->
+        <div class="mode-switcher">
+          <button type="button" class="mode-tab active" data-capture="photo" id="modePhotoBtn">FOTO</button>
+          <button type="button" class="mode-tab" data-capture="video" id="modeVideoBtn">VÍDEO</button>
+          <span class="mode-hint" id="shutterHint">Toque: foto · Segure: vídeo</span>
+        </div>
+      </footer>
+
+      <!-- Translucent Bottom Sheet: TEXTO & HUD -->
+      <section class="bottom-sheet" id="sheet-text" hidden>
+        <div class="sheet-head">
+          <span class="sheet-title">TEXTO & HUD</span>
+          <button type="button" class="done-btn" data-close-sheet>Concluir</button>
+        </div>
+
+        <div class="sheet-body">
+          <div class="layers-header">
+            <div class="layer-pills" id="textLayerPills"></div>
+            <div class="layer-actions">
+              <button type="button" class="secondary-btn" id="btnAddText">+ TEXTO</button>
+              <button type="button" class="secondary-btn danger-btn" id="btnDeleteText" title="Remover camada">✕</button>
+            </div>
           </div>
-          <input type="range" id="fxGrain" min="0" max="100" value="32" />
-        </div>
 
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>ABERRAÇÃO CROMÁTICA</span>
-            <span class="val" id="valChroma">28%</span>
+          <div class="field">
+            <textarea id="subtitleInput" rows="2" maxlength="140" placeholder="Digite aqui e arraste o texto livremente na tela..."></textarea>
           </div>
-          <input type="range" id="fxChroma" min="0" max="100" value="28" />
-        </div>
 
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>GLITCH / SINAL VHS</span>
-            <span class="val" id="valGlitch">18%</span>
+          <div class="row-grid">
+            <div class="field">
+              <label for="subtitleFont">FONTE</label>
+              <select id="subtitleFont">
+                <option value="typewriter">Máquina de Escrever</option>
+                <option value="cooper70">Cooper / Vinil 70s</option>
+                <option value="nouvelle">Cinema Itálico 60s/70s</option>
+                <option value="handwritten">Caneta / À Mão</option>
+                <option value="scifi_arc">Sci-Fi Analógico (ARC)</option>
+                <option value="groovy70">Groovy 70s (Magical Night)</option>
+                <option value="retro80">80s Editorial (Best Fonts)</option>
+                <option value="maak70">Condensed Groovy (Maak)</option>
+                <option value="santa70">Bold Serif 70s (Santa Monica)</option>
+                <option value="swash70">Curvy Vintage (Paranoid)</option>
+                <option value="cinema">Cinema Clássico (80s/90s)</option>
+                <option value="vhs">VHS / CRT Terminal</option>
+                <option value="mono">Câmera Técnica (ARC)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="textShadowStyle">ACABAMENTO</label>
+              <select id="textShadowStyle">
+                <option value="soft">Sombra Suave (Filme)</option>
+                <option value="classic">Legenda Cinema</option>
+                <option value="none">Impresso (Sem Sombra)</option>
+                <option value="warm70_3d">Relevo Retrô 70s</option>
+                <option value="retro80_3d">Relevo Retrô 80s</option>
+              </select>
+            </div>
           </div>
-          <input type="range" id="fxGlitch" min="0" max="100" value="18" />
-        </div>
 
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>HALATION & VINHETA</span>
-            <span class="val" id="valVignette">35%</span>
-          </div>
-          <input type="range" id="fxVignette" min="0" max="100" value="35" />
-        </div>
-
-        <div class="preset-chips">
-          <button class="chip" data-preset="kodak">Kodak Limpo</button>
-          <button class="chip" data-preset="arc">ARC Cassette</button>
-          <button class="chip" data-preset="vhs">VHS Glitch</button>
-          <button class="chip" data-preset="raw">Limpar FX</button>
-        </div>
-
-        <div class="zoom-box">
-          <div class="slider-head">
-            <span>ENQUADRAMENTO & ZOOM (<span id="valZoom">1.0x</span>)</span>
-            <button type="button" class="chip" id="btnResetZoom">Resetar</button>
-          </div>
           <div class="row-grid-3">
             <div class="field">
-              <label for="mediaZoom">ZOOM</label>
-              <input type="range" id="mediaZoom" min="100" max="250" value="100" />
+              <label for="subtitleSize">TAMANHO (<span id="valTextSize">40</span>)</label>
+              <input type="range" id="subtitleSize" min="16" max="110" value="40" />
             </div>
             <div class="field">
-              <label for="mediaPanX">POSIÇÃO X</label>
-              <input type="range" id="mediaPanX" min="-50" max="50" value="0" />
+              <label for="textTracking">ESPAÇO</label>
+              <input type="range" id="textTracking" min="-4" max="14" value="0" />
             </div>
             <div class="field">
-              <label for="mediaPanY">POSIÇÃO Y</label>
-              <input type="range" id="mediaPanY" min="-50" max="50" value="0" />
+              <label for="textRotation">INCLINAR (<span id="valTextRot">0°</span>)</label>
+              <input type="range" id="textRotation" min="-25" max="25" value="0" />
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- Tab: Text & HUD -->
-      <div class="tab-panel" id="tab-text">
-        <div class="layers-header">
-          <div class="layer-pills" id="textLayerPills"></div>
-          <div class="layer-actions">
-            <button type="button" class="secondary-btn" id="btnAddText">+ TEXTO</button>
-            <button type="button" class="secondary-btn danger-btn" id="btnDeleteText" title="Remover camada">✕</button>
+          <div class="color-row">
+            <div class="color-swatches" id="textColorSwatches">
+              <button type="button" class="color-dot" data-color="#f1ead8" style="background:#f1ead8" title="Branco da Época"></button>
+              <button type="button" class="color-dot" data-color="#ffd43b" style="background:#ffd43b" title="Amarelo Cinema"></button>
+              <button type="button" class="color-dot" data-color="#f7e028" style="background:#f7e028" title="Amarelo 70s"></button>
+              <button type="button" class="color-dot" data-color="#ff8c32" style="background:#ff8c32" title="Âmbar Kodak"></button>
+              <button type="button" class="color-dot" data-color="#e8b4bc" style="background:#e8b4bc" title="Rosa Postal"></button>
+              <button type="button" class="color-dot" data-color="#1a1614" style="background:#1a1614" title="Preto Tinta"></button>
+              <label class="color-picker-btn" title="Outra cor">
+                +
+                <input type="color" id="textColorPicker" value="#f1ead8" hidden />
+              </label>
+            </div>
+            <button type="button" class="chip" id="btnCenterText">Centralizar</button>
           </div>
-        </div>
 
-        <p class="drag-tip">Arraste qualquer texto direto na imagem para reposicionar.</p>
-
-        <div class="field">
-          <label for="subtitleInput">TEXTO DA CAMADA SELECIONADA</label>
-          <textarea id="subtitleInput" rows="2" maxlength="140" placeholder="Digite o texto (use Enter para quebrar linha)..."></textarea>
-        </div>
-
-        <div class="row-grid">
-          <div class="field">
-            <label for="subtitleFont">ESTILO DE FONTE</label>
-            <select id="subtitleFont">
-              <option value="typewriter">Máquina de Escrever (Special Elite)</option>
-              <option value="cooper70">Cooper / Vinil 70s (Ultra)</option>
-              <option value="nouvelle">Cinema Clássico Itálico (60s/70s)</option>
-              <option value="handwritten">Caneta / Anotação à Mão</option>
-              <option value="scifi_arc">Sci-Fi Analógico (ARC 70s/80s)</option>
-              <option value="groovy70">Groovy 70s (Magical Night)</option>
-              <option value="retro80">80s Editorial (Best Fonts)</option>
-              <option value="maak70">Condensed Groovy (Maak)</option>
-              <option value="santa70">Bold Serif 70s (Santa Monica)</option>
-              <option value="swash70">Curvy Vintage (Paranoid)</option>
-              <option value="cinema">Cinema Clássico (Anos 80/90)</option>
-              <option value="vhs">VHS / CRT Terminal</option>
-              <option value="mono">Câmera Técnica (ARC)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="textShadowStyle">ACABAMENTO DO TEXTO</label>
-            <select id="textShadowStyle">
-              <option value="soft">Sombra Suave (Filme / Câmera)</option>
-              <option value="classic">Legenda Cinema (Contorno Preto)</option>
-              <option value="none">Impresso no Papel (Sem Sombra)</option>
-              <option value="warm70_3d">Relevo Retrô 70s (Sutil)</option>
-              <option value="retro80_3d">Relevo Retrô 80s (Roxo)</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="row-grid-3">
-          <div class="field">
-            <label for="subtitleSize">TAMANHO (<span id="valTextSize">40</span>)</label>
-            <input type="range" id="subtitleSize" min="16" max="110" value="40" />
-          </div>
-          <div class="field">
-            <label for="textTracking">ESPAÇAMENTO</label>
-            <input type="range" id="textTracking" min="-4" max="14" value="0" />
-          </div>
-          <div class="field">
-            <label for="textRotation">INCLINAR (<span id="valTextRot">0°</span>)</label>
-            <input type="range" id="textRotation" min="-25" max="25" value="0" />
-          </div>
-        </div>
-
-        <div class="color-row">
-          <span class="mono-micro">COR DE ÉPOCA</span>
-          <div class="color-swatches" id="textColorSwatches">
-            <button type="button" class="color-dot" data-color="#f1ead8" style="background:#f1ead8" title="Branco da Época (Off-White)"></button>
-            <button type="button" class="color-dot" data-color="#ffd43b" style="background:#ffd43b" title="Amarelo Legenda Cinema"></button>
-            <button type="button" class="color-dot" data-color="#f7e028" style="background:#f7e028" title="Amarelo 70s Vivo"></button>
-            <button type="button" class="color-dot" data-color="#ff8c32" style="background:#ff8c32" title="Âmbar Kodak"></button>
-            <button type="button" class="color-dot" data-color="#e8b4bc" style="background:#e8b4bc" title="Rosa Postal 70s"></button>
-            <button type="button" class="color-dot" data-color="#1a1614" style="background:#1a1614" title="Preto Tinta"></button>
-            <label class="color-picker-btn" title="Escolher outra cor">
-              +
-              <input type="color" id="textColorPicker" value="#f1ead8" hidden />
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleDateStamp" checked />
+              <span>Data Kodak 90s</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleHud" checked />
+              <span>HUD do Estilo</span>
+            </label>
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleCrosshair" />
+              <span>Alvo central</span>
             </label>
           </div>
-          <button type="button" class="chip" id="btnCenterText">Centralizar</button>
+        </div>
+      </section>
+
+      <!-- Translucent Bottom Sheet: AJUSTE FINO & ZOOM -->
+      <section class="bottom-sheet" id="sheet-fx" hidden>
+        <div class="sheet-head">
+          <span class="sheet-title">AJUSTE FINO & ZOOM</span>
+          <button type="button" class="done-btn" data-close-sheet>Concluir</button>
         </div>
 
-        <div class="toggle-grid">
-          <label class="toggle-item">
-            <input type="checkbox" id="toggleDateStamp" checked />
-            <span>Carimbo de Data (Kodak 90s)</span>
-          </label>
-          <label class="toggle-item">
-            <input type="checkbox" id="toggleHud" checked />
-            <span>HUD / Visor do Estilo</span>
-          </label>
-          <label class="toggle-item">
-            <input type="checkbox" id="toggleCrosshair" />
-            <span>Alvo central (mira)</span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Tab: Vintage Audio -->
-      <div class="tab-panel" id="tab-audio">
-        <div class="field">
-          <label for="ambientAudioSelect">AMBIÊNCIA ANALÓGICA (GRAVA JUNTO NO VÍDEO)</label>
-          <select id="ambientAudioSelect">
-            <option value="off">Desligado</option>
-            <option value="super8">Projetor Super 8 (18fps + Estalos)</option>
-            <option value="vinyl">Vinil / Película (Chiado & Estalos)</option>
-            <option value="vhs">Fita VHS / Cassete (Chiado + Hum)</option>
-          </select>
-        </div>
-
-        <div class="slider-row">
-          <div class="slider-head">
-            <span>VOLUME DO RUÍDO ANALÓGICO</span>
-            <span class="val" id="valAudioVol">40%</span>
+        <div class="sheet-body">
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>INTENSIDADE DO FILTRO</span>
+              <span class="val" id="valLutIntensity">100%</span>
+            </div>
+            <input type="range" id="lutIntensity" min="0" max="100" value="100" />
           </div>
-          <input type="range" id="ambientVolume" min="0" max="100" value="40" />
+
+          <div class="row-grid">
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>GRÃO / RUÍDO</span>
+                <span class="val" id="valGrain">42%</span>
+              </div>
+              <input type="range" id="fxGrain" min="0" max="100" value="42" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>ABERRAÇÃO RGB</span>
+                <span class="val" id="valChroma">20%</span>
+              </div>
+              <input type="range" id="fxChroma" min="0" max="100" value="20" />
+            </div>
+          </div>
+
+          <div class="row-grid">
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>GLITCH / VHS</span>
+                <span class="val" id="valGlitch">12%</span>
+              </div>
+              <input type="range" id="fxGlitch" min="0" max="100" value="12" />
+            </div>
+            <div class="slider-row">
+              <div class="slider-head">
+                <span>HALATION & VINHETA</span>
+                <span class="val" id="valVignette">45%</span>
+              </div>
+              <input type="range" id="fxVignette" min="0" max="100" value="45" />
+            </div>
+          </div>
+
+          <div class="zoom-box">
+            <div class="slider-head">
+              <span>ZOOM & ENQUADRAMENTO (<span id="valZoom">1.0x</span>)</span>
+              <button type="button" class="chip" id="btnResetZoom">Resetar</button>
+            </div>
+            <div class="row-grid-3">
+              <div class="field">
+                <label for="mediaZoom">ZOOM</label>
+                <input type="range" id="mediaZoom" min="100" max="250" value="100" />
+              </div>
+              <div class="field">
+                <label for="mediaPanX">POS X</label>
+                <input type="range" id="mediaPanX" min="-50" max="50" value="0" />
+              </div>
+              <div class="field">
+                <label for="mediaPanY">POS Y</label>
+                <input type="range" id="mediaPanY" min="-50" max="50" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div class="preset-chips">
+            <button class="chip" data-preset="kodak">Kodak Limpo</button>
+            <button class="chip" data-preset="arc">ARC Cassette</button>
+            <button class="chip" data-preset="vhs">VHS Glitch</button>
+            <button class="chip" data-preset="raw">Zerar FX</button>
+            <span class="cube-hint" id="cubeStatus"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Translucent Bottom Sheet: ÁUDIO RETRÔ -->
+      <section class="bottom-sheet" id="sheet-audio" hidden>
+        <div class="sheet-head">
+          <span class="sheet-title">ÁUDIO ANALÓGICO</span>
+          <button type="button" class="done-btn" data-close-sheet>Concluir</button>
         </div>
 
-        <div class="toggle-grid">
-          <label class="toggle-item">
-            <input type="checkbox" id="toggleUiSfx" checked />
-            <span>Sons mecânicos (obturador / fita)</span>
-          </label>
-          <button type="button" class="secondary-btn" id="btnTestSplice">⚡ TESTAR CORTE DE FILME</button>
-        </div>
+        <div class="sheet-body">
+          <div class="field">
+            <label for="ambientAudioSelect">RUÍDO DE FUNDO (OPCIONAL — GRAVA NO VÍDEO)</label>
+            <select id="ambientAudioSelect">
+              <option value="off">Desligado</option>
+              <option value="super8">Projetor Super 8 (18fps + Estalos)</option>
+              <option value="vinyl">Vinil / Película (Chiado & Estalos)</option>
+              <option value="vhs">Fita VHS / Cassete (Chiado + Hum)</option>
+            </select>
+          </div>
 
-        <p class="drag-tip">Dica: ao gravar um vídeo (câmera ou galeria), o som original + ruído retrô + cliques de ⚡ CORTE são gravados juntos.</p>
-      </div>
-    </section>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>VOLUME DO RUÍDO</span>
+              <span class="val" id="valAudioVol">40%</span>
+            </div>
+            <input type="range" id="ambientVolume" min="0" max="100" value="40" />
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-item">
+              <input type="checkbox" id="toggleUiSfx" checked />
+              <span>Sons de clique / fita</span>
+            </label>
+            <button type="button" class="secondary-btn" id="btnTestSplice">⚡ DISPARAR CORTE</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
-  <!-- Hidden media helpers -->
+  <!-- Hidden media helper -->
   <video id="sourceVideo" playsinline muted autoplay loop hidden></video>
 
   <script src="luts.js"></script>
