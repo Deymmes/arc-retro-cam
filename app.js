@@ -23,6 +23,7 @@
   const sourceVideo = document.getElementById("sourceVideo");
   const emptyState = document.getElementById("emptyState");
   const btnStartCam = document.getElementById("btnStartCam");
+  const btnInstallApp = document.getElementById("btnInstallApp");
   const btnCompareOrig = document.getElementById("btnCompareOrig");
   const btnFlipCam = document.getElementById("btnFlipCam");
   const btnBackToCam = document.getElementById("btnBackToCam");
@@ -1158,6 +1159,37 @@
 
     requestAnimationFrame(frame);
   }
+
+  // PWA Service Worker & Native Install Prompt
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    });
+  }
+
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (btnInstallApp) btnInstallApp.hidden = false;
+  });
+
+  if (btnInstallApp) {
+    btnInstallApp.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      btnInstallApp.hidden = true;
+    });
+  }
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    if (btnInstallApp) btnInstallApp.hidden = true;
+  });
 
   // Try starting camera automatically on load
   startCamera();

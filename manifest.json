@@ -1,9 +1,38 @@
 {
-  "name": "ARC // 79 Retro Cam",
-  "short_name": "ARC 79 Cam",
+  "id": "./",
+  "name": "ARC // 79 — Retro Film Cam",
+  "short_name": "ARC // 79",
+  "description": "Câmera e editor retrô analógico (Super 8, Kodak 35mm, VHS, Handycam Y2K, Vinil '70 e ARC Cassette) para Stories 9:16.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#11100f",
   "theme_color": "#11100f",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

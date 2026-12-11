@@ -324,6 +324,15 @@ body {
   color: var(--amber);
 }
 
+.install-btn {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.install-btn[hidden] {
+  display: none;
+}
+
 .zoom-box {
   display: flex;
   flex-direction: column;
