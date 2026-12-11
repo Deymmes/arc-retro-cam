@@ -257,11 +257,10 @@
     );
   }
 
-  function syncStyleUI(playSfx = false) {
+  function syncStyleUI() {
     const style = styleLibrary[activeStyleIdx] || styleLibrary[0];
     renderer.setLUT(style.data);
     applyStyleDefaults(style);
-    if (playSfx) audioEngine.playTapeClunk();
 
     const isNone = style.id === "none";
     if (activeStyleBadge) activeStyleBadge.textContent = style.name;
