@@ -20,6 +20,7 @@
   const styleLibrary = [...window.RetroLUTs.BUILTIN_STYLES];
 
   // DOM refs
+  const igShell = document.getElementById("igShell");
   const sourceVideo = document.getElementById("sourceVideo");
   const emptyState = document.getElementById("emptyState");
   const btnStartCam = document.getElementById("btnStartCam");
@@ -27,13 +28,17 @@
   const btnCompareOrig = document.getElementById("btnCompareOrig");
   const btnFlipCam = document.getElementById("btnFlipCam");
   const btnBackToCam = document.getElementById("btnBackToCam");
+  const btnRetakePhoto = document.getElementById("btnRetakePhoto");
+  const btnQuickCaption = document.getElementById("btnQuickCaption");
   const mediaInput = document.getElementById("mediaInput");
   const mediaInputEmpty = document.getElementById("mediaInputEmpty");
   const cubeInput = document.getElementById("cubeInput");
   const cubeStatus = document.getElementById("cubeStatus");
   const activeStyleBadge = document.getElementById("activeStyleBadge");
-  const bottomDock = document.getElementById("bottomDock");
+  const camCaptureArea = document.getElementById("camCaptureArea");
   const shutterFlash = document.getElementById("shutterFlash");
+  const exportProgress = document.getElementById("exportProgress");
+  const exportProgressText = document.getElementById("exportProgressText");
 
   const videoBar = document.getElementById("videoBar");
   const btnPlayPause = document.getElementById("btnPlayPause");
@@ -47,13 +52,9 @@
   const btnTestSplice = document.getElementById("btnTestSplice");
   const recordingBadge = document.getElementById("recordingBadge");
   const recTimer = document.getElementById("recTimer");
-  const recIndicator = document.getElementById("recIndicator");
 
-  const exportToast = document.getElementById("exportToast");
-  const exportInfo = document.getElementById("exportInfo");
   const btnShareExport = document.getElementById("btnShareExport");
   const btnDownloadExport = document.getElementById("btnDownloadExport");
-  const btnCloseExport = document.getElementById("btnCloseExport");
 
   const mediaZoom = document.getElementById("mediaZoom");
   const mediaPanX = document.getElementById("mediaPanX");
@@ -66,6 +67,7 @@
   const toggleUiSfx = document.getElementById("toggleUiSfx");
 
   const filterGrid = document.getElementById("filterGrid");
+  const editorFilterGrid = document.getElementById("editorFilterGrid");
   const lutIntensityInput = document.getElementById("lutIntensity");
 
   const fxGrain = document.getElementById("fxGrain");
@@ -96,19 +98,36 @@
 
   // State
   let mode = "none"; // "camera" | "image" | "video"
+  let screen = "camera"; // "camera" | "editor"
   let facingMode = "environment";
+  let videoMirrored = false;
   let activeStream = null;
   let loadedImage = null;
+  let currentObjectUrl = null;
   let overlayDirty = true;
   let mediaRecorder = null;
   let recordedChunks = [];
   let recordStartTime = 0;
   let recordInterval = null;
+  let isExportingVideo = false;
   let bypassFilter = false;
   let spliceFlash = 0;
   let galleryVideoMuted = false;
-  let lastExport = null;
   let lastFrameTime = performance.now();
+
+  function setScreen(nextScreen) {
+    screen = nextScreen;
+    if (igShell) igShell.dataset.screen = nextScreen;
+    closeAllSheets();
+    updateQuickCaptionVisibility();
+    overlayDirty = true;
+  }
+
+  function updateQuickCaptionVisibility() {
+    if (!btnQuickCaption) return;
+    const hasAnyText = textLayers.some((l) => l.text.trim().length > 0);
+    btnQuickCaption.hidden = screen !== "editor" || hasAnyText;
+  }
 
   let activeStyleIdx = 0;
 
@@ -133,9 +152,10 @@
     kodak_35mm: { code: "35", short: "Kodak" },
   };
 
-  // Populate Instagram-Style Circular Filter Carousel
-  function renderFilterGrid() {
-    filterGrid.innerHTML = "";
+  // Populate Instagram-Style Circular Filter Carousels (Screen 1 Camera + Screen 2 Editor)
+  function populateCarousel(container) {
+    if (!container) return;
+    container.innerHTML = "";
     styleLibrary.forEach((style, idx) => {
       const badge = STYLE_BADGES[style.id] || {
         code: style.name.slice(0, 2).toUpperCase(),
@@ -158,13 +178,18 @@
         if (activeStyleBadge) activeStyleBadge.textContent = styleLibrary[idx].name;
         overlayDirty = true;
         renderFilterGrid();
-        const activeBtn = filterGrid.querySelector(".filter-bubble.active");
+        const activeBtn = container.querySelector(".filter-bubble.active");
         if (activeBtn) {
           activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
         }
       });
-      filterGrid.appendChild(btn);
+      container.appendChild(btn);
     });
+  }
+
+  function renderFilterGrid() {
+    populateCarousel(filterGrid);
+    populateCarousel(editorFilterGrid);
     if (activeStyleBadge && styleLibrary[activeStyleIdx]) {
       activeStyleBadge.textContent = styleLibrary[activeStyleIdx].name;
     }
@@ -183,7 +208,7 @@
     activeSheetName = null;
     allSheets.forEach((s) => (s.hidden = true));
     toolTriggers.forEach((b) => b.classList.remove("active-tool"));
-    if (bottomDock) bottomDock.classList.remove("sheet-open");
+    if (camCaptureArea) camCaptureArea.classList.remove("sheet-open");
   }
 
   function openSheet(name) {
@@ -197,7 +222,7 @@
     activeSheetName = name;
     target.hidden = false;
     toolTriggers.forEach((b) => b.classList.toggle("active-tool", b.dataset.sheet === name));
-    if (bottomDock) bottomDock.classList.add("sheet-open");
+    if (camCaptureArea) camCaptureArea.classList.add("sheet-open");
   }
 
   toolTriggers.forEach((btn) => {
@@ -207,6 +232,13 @@
   document.querySelectorAll("[data-close-sheet]").forEach((btn) => {
     btn.addEventListener("click", closeAllSheets);
   });
+
+  if (btnQuickCaption) {
+    btnQuickCaption.addEventListener("click", () => {
+      openSheet("text");
+      setTimeout(() => subtitleInput.focus(), 120);
+    });
+  }
 
   // Slider value labels
   function bindSlider(input, labelId) {
@@ -408,6 +440,7 @@
     textLayers.push(newLayer);
     activeLayerIdx = textLayers.length - 1;
     syncTextControlsFromLayer();
+    updateQuickCaptionVisibility();
     overlayDirty = true;
   });
 
@@ -416,6 +449,7 @@
     textLayers.splice(activeLayerIdx, 1);
     activeLayerIdx = Math.max(0, activeLayerIdx - 1);
     syncTextControlsFromLayer();
+    updateQuickCaptionVisibility();
     overlayDirty = true;
   });
 
@@ -431,6 +465,7 @@
     if (!layer) return;
     layer.text = subtitleInput.value;
     renderLayerPills();
+    updateQuickCaptionVisibility();
     overlayDirty = true;
   });
 
@@ -890,7 +925,7 @@
     overlayDirty = false;
   }
 
-  // Camera management
+  // Camera management (Screen 1)
   function stopStream() {
     if (activeStream) {
       activeStream.getTracks().forEach((t) => t.stop());
@@ -898,11 +933,20 @@
     }
   }
 
+  function revokeCurrentUrl() {
+    if (currentObjectUrl) {
+      URL.revokeObjectURL(currentObjectUrl);
+      currentObjectUrl = null;
+    }
+  }
+
   async function startCamera() {
     stopStream();
+    revokeCurrentUrl();
     loadedImage = null;
+    videoMirrored = false;
     videoBar.hidden = true;
-    btnBackToCam.hidden = true;
+    setScreen("camera");
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -914,6 +958,7 @@
         audio: true,
       });
       activeStream = stream;
+      sourceVideo.src = "";
       sourceVideo.srcObject = stream;
       sourceVideo.muted = true;
       sourceVideo.loop = false;
@@ -930,6 +975,7 @@
           audio: false,
         });
         activeStream = stream;
+        sourceVideo.src = "";
         sourceVideo.srcObject = stream;
         sourceVideo.muted = true;
         await sourceVideo.play();
@@ -944,37 +990,49 @@
 
   btnStartCam.addEventListener("click", startCamera);
   btnBackToCam.addEventListener("click", startCamera);
+  if (btnRetakePhoto) btnRetakePhoto.addEventListener("click", startCamera);
 
   btnFlipCam.addEventListener("click", () => {
     facingMode = facingMode === "environment" ? "user" : "environment";
     if (mode === "camera") startCamera();
   });
 
-  // Upload Photo or Video (works from both main gallery button and empty state)
+  // Load Video Blob/URL into Screen 2 Editor
+  function openVideoInEditor(url, mirrored = false) {
+    stopStream();
+    revokeCurrentUrl();
+    currentObjectUrl = url;
+    loadedImage = null;
+    videoMirrored = mirrored;
+    audioEngine.detachMicStream();
+    sourceVideo.srcObject = null;
+    sourceVideo.src = url;
+    sourceVideo.loop = true;
+    sourceVideo.muted = false;
+    galleryVideoMuted = false;
+    audioEngine.attachVideoElement(sourceVideo);
+    audioEngine.setVideoGain(false);
+    sourceVideo.play().catch(() => {});
+    mode = "video";
+    emptyState.hidden = true;
+    videoBar.hidden = false;
+    btnPlayPause.textContent = "❚❚";
+    btnMuteVideo.textContent = "🔊";
+    setScreen("editor");
+  }
+
+  // Upload Photo or Video -> Opens directly in Screen 2 Editor
   function handleMediaUpload(file) {
     if (!file) return;
-    stopStream();
-    sourceVideo.srcObject = null;
     const url = URL.createObjectURL(file);
 
     if (file.type.startsWith("video/")) {
-      loadedImage = null;
-      audioEngine.detachMicStream();
-      sourceVideo.src = url;
-      sourceVideo.loop = true;
-      sourceVideo.muted = false;
-      galleryVideoMuted = false;
-      audioEngine.attachVideoElement(sourceVideo);
-      audioEngine.setVideoGain(false);
-      sourceVideo.play();
-      mode = "video";
-      emptyState.hidden = true;
-      videoBar.hidden = false;
-      btnBackToCam.hidden = false;
-      btnPlayPause.textContent = "❚❚";
-      btnMuteVideo.textContent = "🔊";
-      setCaptureMode("video");
+      openVideoInEditor(url, false);
     } else if (file.type.startsWith("image/")) {
+      stopStream();
+      revokeCurrentUrl();
+      currentObjectUrl = url;
+      videoMirrored = false;
       audioEngine.detachMicStream();
       audioEngine.setVideoGain(true);
       const img = new Image();
@@ -983,8 +1041,7 @@
         mode = "image";
         emptyState.hidden = true;
         videoBar.hidden = true;
-        btnBackToCam.hidden = false;
-        setCaptureMode("photo");
+        setScreen("editor");
       };
       img.src = url;
     }
@@ -1031,46 +1088,9 @@
     }
   });
 
-  function presentExport(blob, filename, mimeType, label) {
-    lastExport = { blob, filename, mimeType };
-    const file = new File([blob], filename, { type: mimeType });
-    const canShare = Boolean(navigator.canShare && navigator.canShare({ files: [file] }));
-
-    exportInfo.textContent = label;
-    btnShareExport.hidden = !canShare;
-    exportToast.hidden = false;
-
-    // On desktop (without Web Share file support), also download immediately
-    if (!canShare) {
-      downloadBlob(blob, filename);
-    }
-  }
-
-  btnShareExport.addEventListener("click", async () => {
-    if (!lastExport) return;
-    const file = new File([lastExport.blob], lastExport.filename, { type: lastExport.mimeType });
-    try {
-      await navigator.share({
-        files: [file],
-        title: "ARC // 79 Story",
-      });
-    } catch (err) {
-      if (err && err.name !== "AbortError") {
-        downloadBlob(lastExport.blob, lastExport.filename);
-      }
-    }
-  });
-
-  btnDownloadExport.addEventListener("click", () => {
-    if (!lastExport) return;
-    downloadBlob(lastExport.blob, lastExport.filename);
-  });
-
-  btnCloseExport.addEventListener("click", () => {
-    exportToast.hidden = true;
-  });
-
-  // Capture Mode (FOTO | VÍDEO) + Dynamic Instagram Shutter (Tap = Photo, Hold = Video)
+  // ============================================================
+  // SCREEN 1 CAPTURE -> TRANSITION TO SCREEN 2 POST-CAPTURE EDITOR
+  // ============================================================
   let captureMode = "photo";
   let holdRecTimer = null;
   let startedByHold = false;
@@ -1085,36 +1105,94 @@
   modePhotoBtn.addEventListener("click", () => setCaptureMode("photo"));
   modeVideoBtn.addEventListener("click", () => setCaptureMode("video"));
 
-  function takePhoto() {
-    if (mode === "none") return;
+  function captureCameraPhotoToEditor() {
+    if (mode !== "camera" || sourceVideo.readyState < 2) return;
     audioEngine.playShutterClick();
     if (shutterFlash) {
       shutterFlash.classList.add("flash-on");
       requestAnimationFrame(() => {
-        setTimeout(() => shutterFlash.classList.remove("flash-on"), 40);
+        setTimeout(() => shutterFlash.classList.remove("flash-on"), 45);
       });
     }
-    glCanvas.toBlob(
-      (blob) => {
-        if (!blob) return;
-        presentExport(blob, `arc79-story-${Date.now()}.png`, "image/png", "Foto pronta (9:16)");
-      },
-      "image/png",
-      0.95
-    );
+
+    // Freeze RAW frame (pre-filter) so user can freely switch styles & add text in Screen 2!
+    const snap = document.createElement("canvas");
+    snap.width = sourceVideo.videoWidth || 720;
+    snap.height = sourceVideo.videoHeight || 1280;
+    const sctx = snap.getContext("2d");
+    if (facingMode === "user") {
+      sctx.translate(snap.width, 0);
+      sctx.scale(-1, 1);
+    }
+    sctx.drawImage(sourceVideo, 0, 0, snap.width, snap.height);
+
+    stopStream();
+    audioEngine.detachMicStream();
+    loadedImage = snap;
+    videoMirrored = false;
+    mode = "image";
+    videoBar.hidden = true;
+    setScreen("editor");
+  }
+
+  function startRawCameraRecording() {
+    if (mode !== "camera" || !activeStream) return;
+    recordedChunks = [];
+    const wasFront = facingMode === "user";
+
+    const mimeCandidates = [
+      "video/mp4;codecs=avc1",
+      "video/mp4",
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+
+    mediaRecorder = new MediaRecorder(activeStream, mimeType ? { mimeType } : undefined);
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+    mediaRecorder.onstop = () => {
+      const actualMime = mediaRecorder.mimeType || "video/webm";
+      const blob = new Blob(recordedChunks, { type: actualMime });
+      const url = URL.createObjectURL(blob);
+      openVideoInEditor(url, wasFront);
+    };
+
+    mediaRecorder.start(200);
+    recordStartTime = Date.now();
+    btnMainShutter.classList.add("recording");
+    recordingBadge.hidden = false;
+    overlayDirty = true;
+
+    recordInterval = setInterval(() => {
+      const sec = Math.floor((Date.now() - recordStartTime) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      recTimer.textContent = `${m}:${s}`;
+    }, 250);
+  }
+
+  function stopRawCameraRecording() {
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+    }
+    clearInterval(recordInterval);
+    btnMainShutter.classList.remove("recording");
+    recordingBadge.hidden = true;
   }
 
   btnMainShutter.addEventListener("pointerdown", (e) => {
-    if (mode === "none") return;
+    if (mode !== "camera") return;
     e.preventDefault();
     startedByHold = false;
 
     if (captureMode === "photo") {
-      // Hold >= 300ms starts instant Instagram-style video recording
       holdRecTimer = setTimeout(() => {
         startedByHold = true;
         audioEngine.playTapeClunk();
-        startRecording();
+        startRawCameraRecording();
       }, 300);
     }
   });
@@ -1124,25 +1202,25 @@
       clearTimeout(holdRecTimer);
       holdRecTimer = null;
     }
-    if (mode === "none") return;
+    if (mode !== "camera") return;
 
     if (startedByHold) {
       startedByHold = false;
       if (mediaRecorder && mediaRecorder.state === "recording") {
         audioEngine.playTapeClunk();
-        stopRecording();
+        stopRawCameraRecording();
       }
       return;
     }
 
     if (captureMode === "photo") {
-      takePhoto();
+      captureCameraPhotoToEditor();
     } else {
       audioEngine.playTapeClunk();
       if (mediaRecorder && mediaRecorder.state === "recording") {
-        stopRecording();
+        stopRawCameraRecording();
       } else {
-        startRecording();
+        startRawCameraRecording();
       }
     }
   }
@@ -1155,19 +1233,58 @@
     }
     if (startedByHold && mediaRecorder && mediaRecorder.state === "recording") {
       startedByHold = false;
-      stopRecording();
+      stopRawCameraRecording();
     }
   });
 
-  function startRecording() {
-    recordedChunks = [];
-    const canvasStream = glCanvas.captureStream(30);
-
-    // Mix unified audio (gallery video audio OR camera mic + vintage ambient + splice FX)
-    const mixedAudioTrack = audioEngine.getRecordingAudioTrack();
-    if (mixedAudioTrack) {
-      canvasStream.addTrack(mixedAudioTrack);
+  // ============================================================
+  // SCREEN 2 EXPORT: SAVE OR SHARE (PHOTO & EDITED VIDEO)
+  // ============================================================
+  async function deliverFile(blob, filename, mimeType, preferShare) {
+    if (preferShare && navigator.canShare) {
+      const file = new File([blob], filename, { type: mimeType });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: "ARC // 79 Story" });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
     }
+    downloadBlob(blob, filename);
+  }
+
+  function exportCurrentMedia(preferShare) {
+    if (isExportingVideo || mode === "none") return;
+    closeAllSheets();
+
+    if (mode === "image") {
+      glCanvas.toBlob(
+        (blob) => {
+          if (!blob) return;
+          deliverFile(blob, `arc79-story-${Date.now()}.png`, "image/png", preferShare);
+        },
+        "image/png",
+        0.95
+      );
+      return;
+    }
+
+    if (mode === "video") {
+      exportEditedVideo(preferShare);
+    }
+  }
+
+  function exportEditedVideo(preferShare) {
+    isExportingVideo = true;
+    exportProgress.hidden = false;
+    exportProgressText.textContent = "Renderizando Story...";
+
+    const chunks = [];
+    const canvasStream = glCanvas.captureStream(30);
+    const mixedAudio = audioEngine.getRecordingAudioTrack();
+    if (mixedAudio) canvasStream.addTrack(mixedAudio);
 
     const mimeCandidates = [
       "video/mp4;codecs=avc1",
@@ -1177,43 +1294,40 @@
       "video/webm",
     ];
     const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    const exporter = new MediaRecorder(canvasStream, mimeType ? { mimeType } : undefined);
 
-    mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType } : undefined);
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    exporter.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
     };
-    mediaRecorder.onstop = () => {
-      const actualMime = mediaRecorder.mimeType || "video/webm";
+
+    exporter.onstop = () => {
+      isExportingVideo = false;
+      exportProgress.hidden = true;
+      sourceVideo.loop = true;
+      sourceVideo.play().catch(() => {});
+
+      const actualMime = exporter.mimeType || "video/webm";
       const ext = actualMime.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(recordedChunks, { type: actualMime });
-      presentExport(blob, `arc79-story-${Date.now()}.${ext}`, actualMime, `Vídeo pronto (.${ext})`);
-      overlayDirty = true;
+      const blob = new Blob(chunks, { type: actualMime });
+      deliverFile(blob, `arc79-story-${Date.now()}.${ext}`, actualMime, preferShare);
     };
 
-    mediaRecorder.start(200);
-    recordStartTime = Date.now();
-    btnMainShutter.classList.add("recording");
-    recIndicator.classList.add("recording");
-    recordingBadge.hidden = false;
-    overlayDirty = true;
+    const finishExport = () => {
+      sourceVideo.removeEventListener("ended", finishExport);
+      if (exporter.state === "recording") exporter.stop();
+    };
 
-    recordInterval = setInterval(() => {
-      const sec = Math.floor((Date.now() - recordStartTime) / 1000);
-      const m = String(Math.floor(sec / 60)).padStart(2, "0");
-      const s = String(sec % 60).padStart(2, "0");
-      recTimer.textContent = `${m}:${s}`;
-    }, 250);
+    sourceVideo.pause();
+    sourceVideo.loop = false;
+    sourceVideo.currentTime = 0;
+    sourceVideo.addEventListener("ended", finishExport);
+
+    exporter.start(200);
+    sourceVideo.play().catch(() => finishExport());
   }
 
-  function stopRecording() {
-    if (mediaRecorder && mediaRecorder.state === "recording") {
-      mediaRecorder.stop();
-    }
-    clearInterval(recordInterval);
-    btnMainShutter.classList.remove("recording");
-    recIndicator.classList.remove("recording");
-    recordingBadge.hidden = true;
-  }
+  btnDownloadExport.addEventListener("click", () => exportCurrentMedia(false));
+  btnShareExport.addEventListener("click", () => exportCurrentMedia(true));
 
   function downloadBlob(blob, filename) {
     const a = document.createElement("a");
@@ -1269,7 +1383,7 @@
       chroma: Number(fxChroma.value) / 100,
       glitch: Number(fxGlitch.value) / 100,
       vignette: Number(fxVignette.value) / 100,
-      mirror: mode === "camera" && facingMode === "user",
+      mirror: (mode === "camera" && facingMode === "user") || (mode === "video" && videoMirrored),
       zoom: Number(mediaZoom.value) / 100,
       panX: Number(mediaPanX.value) / 100,
       panY: Number(mediaPanY.value) / 100,

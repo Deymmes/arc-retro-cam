@@ -1,12 +1,13 @@
 :root {
-  --bg: #080807;
-  --glass: rgba(18, 16, 15, 0.48);
-  --glass-strong: rgba(18, 16, 15, 0.84);
-  --glass-border: rgba(255, 255, 255, 0.16);
-  --panel-2: rgba(255, 255, 255, 0.08);
-  --text: #f3eee6;
-  --muted: rgba(243, 238, 230, 0.66);
+  --black: #000000;
+  --glass: rgba(28, 28, 30, 0.62);
+  --glass-strong: rgba(20, 19, 18, 0.88);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --panel-2: rgba(255, 255, 255, 0.1);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, 0.62);
   --amber: #f0a830;
+  --ig-blue: #4c6ef5;
   --red: #ff3b30;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -23,7 +24,7 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
-  background: var(--bg);
+  background: var(--black);
   color: var(--text);
   font-family: var(--sans);
   overflow: hidden;
@@ -39,33 +40,53 @@ select {
   -webkit-user-select: text;
 }
 
-/* Centered phone stage on desktop, edge-to-edge full screen on mobile */
-.story-stage {
+/* Main 2-part vertical Instagram shell: Rounded Media Card + Solid Black Bottom Bar */
+.ig-shell {
   width: 100vw;
   height: 100dvh;
+  margin: 0 auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #050505;
-}
-
-.viewport-frame {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: #000;
-  overflow: hidden;
+  flex-direction: column;
+  background: var(--black);
+  padding-top: env(safe-area-inset-top);
 }
 
 @media (min-width: 520px) {
-  .viewport-frame {
-    width: auto;
-    height: min(96dvh, 900px);
-    aspect-ratio: 9 / 16;
-    border-radius: 26px;
+  .ig-shell {
+    max-width: 430px;
+    height: min(96dvh, 910px);
+    margin: 2dvh auto;
+    border-radius: 30px;
     border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
   }
+}
+
+/* Screen Visibility Toggle (Camera vs Editor) */
+.ig-shell[data-screen="camera"] .editor-back-btn,
+.ig-shell[data-screen="camera"] .editor-right-rail,
+.ig-shell[data-screen="camera"] .quick-caption-hint,
+.ig-shell[data-screen="camera"] .editor-bottom-bar,
+.ig-shell[data-screen="camera"] .floating-video-bar {
+  display: none !important;
+}
+
+.ig-shell[data-screen="editor"] .cam-top-bar,
+.ig-shell[data-screen="editor"] .cam-capture-area,
+.ig-shell[data-screen="editor"] .cam-bottom-bar {
+  display: none !important;
+}
+
+/* Rounded Media Viewport (Instagram Card) */
+.media-card {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: #0b0b0b;
+  border-radius: 22px;
+  overflow: hidden;
 }
 
 #glCanvas {
@@ -81,23 +102,52 @@ select {
   cursor: grabbing;
 }
 
-/* Subtle camera flash animation */
+/* Camera Flash */
 .shutter-flash {
   position: absolute;
   inset: 0;
   background: #fff;
   opacity: 0;
   pointer-events: none;
-  z-index: 9;
+  z-index: 15;
   transition: opacity 0.22s ease-out;
 }
 
 .shutter-flash.flash-on {
-  opacity: 0.72;
+  opacity: 0.78;
   transition: none;
 }
 
-/* Drag Snap Overlay */
+/* Export Video Progress Overlay */
+.export-progress {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.export-progress[hidden] {
+  display: none;
+}
+
+.progress-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid var(--amber);
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: #fff;
+}
+
+/* Drag Snap Guides */
 .drag-overlay {
   position: absolute;
   inset: 0;
@@ -116,8 +166,7 @@ select {
   bottom: 0;
   left: 50%;
   width: 1.5px;
-  background: rgba(240, 168, 48, 0.8);
-  box-shadow: 0 0 8px rgba(240, 168, 48, 0.55);
+  background: rgba(240, 168, 48, 0.85);
 }
 
 .drag-box {
@@ -131,14 +180,14 @@ select {
 .viewport-empty {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: 28px;
-  background: radial-gradient(circle at center, #1e1b18 0%, #090808 100%);
+  background: radial-gradient(circle at center, #1d1a18 0%, #090808 100%);
   gap: 12px;
 }
 
@@ -158,7 +207,7 @@ select {
 .empty-sub {
   font-size: 13px;
   color: var(--muted);
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   max-width: 260px;
 }
 
@@ -169,8 +218,26 @@ select {
   width: 190px;
 }
 
-/* Floating Top Bar (Instagram Style) */
-.floating-top {
+.ghost-pill-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ============================================================
+   SCREEN 1: CAMERA OVERLAYS (Minimal & Clean)
+   ============================================================ */
+.cam-top-bar {
   position: absolute;
   top: 0;
   left: 0;
@@ -179,111 +246,49 @@ select {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(12px + env(safe-area-inset-top)) 14px 16px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0) 100%);
-  pointer-events: none;
+  padding: 14px 16px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0) 100%);
 }
 
-.top-left,
-.top-right {
+.cam-top-left {
   display: flex;
   align-items: center;
   gap: 8px;
-  pointer-events: auto;
 }
 
-.glass-circle {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  color: var(--text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 15px;
-  cursor: pointer;
-  padding: 0;
-  transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
-}
-
-.glass-circle:active {
-  transform: scale(0.92);
-}
-
-.glass-circle.active-tool,
-.glass-circle.holding {
-  background: rgba(240, 168, 48, 0.28);
-  border-color: var(--amber);
-  color: var(--amber);
-}
-
-.glass-circle[hidden] {
-  display: none;
-}
-
-.aa-glyph {
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: -0.04em;
-}
-
-.live-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  font-family: var(--mono);
-  font-size: 11px;
+.cam-style-name {
+  font-size: 13px;
   font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
 
-.rec-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
-  box-shadow: 0 0 8px rgba(240, 168, 48, 0.75);
-}
-
-.rec-dot.recording {
-  background: var(--red);
-  box-shadow: 0 0 10px rgba(255, 59, 48, 0.9);
-  animation: pulse 0.9s infinite;
-}
-
-.glass-pill-btn {
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
+.clean-icon-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+  transition: transform 0.14s ease;
+}
+
+.clean-icon-btn:active {
+  transform: scale(0.9);
 }
 
 .install-btn {
-  border-color: var(--amber);
+  border: 1px solid var(--amber);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
   color: var(--amber);
+  background: rgba(0, 0, 0, 0.45);
 }
 
 .install-btn[hidden] {
@@ -293,19 +298,18 @@ select {
 .recording-badge {
   position: absolute;
   left: 50%;
-  top: calc(14px + env(safe-area-inset-top));
+  top: 14px;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(255, 59, 48, 0.88);
-  padding: 5px 11px;
+  background: rgba(255, 59, 48, 0.9);
+  padding: 5px 12px;
   border-radius: 999px;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 600;
   color: #fff;
-  pointer-events: auto;
 }
 
 .recording-badge[hidden] {
@@ -313,112 +317,15 @@ select {
 }
 
 .blink-dot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #fff;
   animation: pulse 0.85s infinite;
 }
 
-/* Floating Right Quick Rail */
-.side-rail {
-  position: absolute;
-  right: 14px;
-  top: calc(70px + env(safe-area-inset-top));
-  z-index: 11;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.splice-rail-btn {
-  color: var(--amber);
-  font-size: 17px;
-}
-
-.cube-glyph {
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* Floating Video Playback Bar (Gallery Video Mode) */
-.floating-video-bar {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: calc(204px + env(safe-area-inset-bottom));
-  z-index: 11;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 999px;
-  padding: 5px 10px;
-}
-
-.floating-video-bar[hidden] {
-  display: none;
-}
-
-.mini-glass {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  border: none;
-  color: var(--text);
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-/* Post-capture Floating Share Bar */
-.export-toast {
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  top: calc(64px + env(safe-area-inset-top));
-  z-index: 16;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  background: var(--glass-strong);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--amber);
-  border-radius: 14px;
-  padding: 9px 11px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-}
-
-.export-toast[hidden] {
-  display: none;
-}
-
-.export-info {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.export-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* Bottom Instagram-Style Dock */
-.bottom-dock {
+/* Camera Capture Area (Bottom of Rounded Preview — Filter Bubbles + Big Shutter) */
+.cam-capture-area {
   position: absolute;
   left: 0;
   right: 0;
@@ -426,25 +333,25 @@ select {
   z-index: 12;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px 0 calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 62%, rgba(0, 0, 0, 0) 100%);
-  transition: opacity 0.2s ease, transform 0.22s ease;
+  align-items: center;
+  gap: 10px;
+  padding: 28px 0 14px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0) 100%);
+  transition: opacity 0.18s ease;
 }
 
-.bottom-dock.sheet-open {
+.cam-capture-area.sheet-open {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(20px);
 }
 
-/* Horizontal Circular Filter Carousel (Instagram Style) */
 .filter-carousel {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
   overflow-x: auto;
-  padding: 4px 18px;
+  padding: 2px 18px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
 }
@@ -457,15 +364,15 @@ select {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   background: none;
   border: none;
   padding: 0;
   cursor: pointer;
-  color: var(--text);
+  color: #fff;
   flex-shrink: 0;
   scroll-snap-align: center;
-  transition: transform 0.16s ease;
+  transition: transform 0.14s ease;
 }
 
 .filter-bubble:active {
@@ -473,21 +380,21 @@ select {
 }
 
 .bubble-ring {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  padding: 3px;
-  border: 2px solid rgba(255, 255, 255, 0.32);
+  padding: 2.5px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
 .filter-bubble.active .bubble-ring {
-  border-color: var(--amber);
-  transform: scale(1.1);
-  box-shadow: 0 0 14px rgba(240, 168, 48, 0.55);
+  border-color: #fff;
+  transform: scale(1.12);
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
 }
 
 .bubble-swatch {
@@ -501,7 +408,7 @@ select {
   font-size: 10px;
   font-weight: 700;
   color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
 .bubble-label {
@@ -509,55 +416,17 @@ select {
   font-weight: 600;
   color: rgba(255, 255, 255, 0.78);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-  max-width: 64px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .filter-bubble.active .bubble-label {
-  color: var(--amber);
-}
-
-/* Primary Shutter Row */
-.shutter-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 32px;
-}
-
-.gallery-thumb-btn,
-.flip-circle-btn {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
   color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: transform 0.14s ease;
 }
 
-.flip-circle-btn {
-  border-radius: 50%;
-}
-
-.gallery-thumb-btn:active,
-.flip-circle-btn:active {
-  transform: scale(0.92);
-}
-
-/* Iconic Dynamic Instagram Shutter */
+/* Iconic Instagram Shutter */
 .ig-shutter {
   position: relative;
-  width: 78px;
-  height: 78px;
+  width: 74px;
+  height: 74px;
   border-radius: 50%;
   background: transparent;
   border: none;
@@ -573,16 +442,16 @@ select {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px solid rgba(255, 255, 255, 0.92);
-  transition: transform 0.18s ease, border-color 0.18s ease;
+  border: 4px solid #fff;
+  transition: transform 0.16s ease, border-color 0.16s ease;
 }
 
 .ig-shutter-core {
-  width: 60px;
-  height: 60px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   background: #fff;
-  transition: transform 0.16s ease, background 0.18s ease, border-radius 0.18s ease;
+  transition: transform 0.14s ease, background 0.16s ease, border-radius 0.16s ease;
 }
 
 .ig-shutter:active .ig-shutter-core {
@@ -605,59 +474,249 @@ select {
   transform: scale(0.48);
 }
 
-/* Mode Switcher */
-.mode-switcher {
+/* ============================================================
+   SCREEN 2: POST-CAPTURE EDITOR OVERLAYS (Exact Screenshot 2)
+   ============================================================ */
+.editor-back-btn {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 12;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: none;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  position: relative;
+  cursor: pointer;
+}
+
+.editor-back-btn:active {
+  transform: scale(0.92);
+}
+
+/* Right-Side Vertical Tool Stack (Screenshot 2) */
+.editor-right-rail {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ig-tool-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+
+.ig-tool-circle:active {
+  transform: scale(0.92);
+}
+
+.ig-tool-circle.active-tool,
+.ig-tool-circle.holding {
+  background: var(--amber);
+  color: #14110e;
+}
+
+.splice-accent {
+  color: var(--amber);
+}
+
+.aa-glyph {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.04em;
+}
+
+/* Quick "Adicione uma legenda..." bottom-left button (like Screenshot 2) */
+.quick-caption-hint {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 11;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+  padding: 6px 4px;
+}
+
+.quick-caption-hint[hidden] {
+  display: none;
+}
+
+/* Video Playback Scrubber in Editor */
+.floating-video-bar {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 54px;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--glass);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-radius: 999px;
+  padding: 5px 10px;
+}
+
+.floating-video-bar[hidden] {
+  display: none;
+}
+
+.mini-glass {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  color: #fff;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   SOLID BLACK BOTTOM BAR (Screen 1 & Screen 2 — Instagram Style)
+   ============================================================ */
+.ig-bottom-bar {
+  height: calc(74px + env(safe-area-inset-bottom));
+  padding: 0 22px env(safe-area-inset-bottom);
+  background: var(--black);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.gallery-thumb-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #1c1c1e;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mode-switcher {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }
 
 .mode-tab {
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.55);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   cursor: pointer;
-  padding: 3px 6px;
+  padding: 6px 4px;
 }
 
 .mode-tab.active {
   color: #fff;
-  border-bottom: 2px solid var(--amber);
 }
 
-.mode-hint {
-  position: absolute;
-  right: 16px;
-  font-size: 9px;
-  color: rgba(255, 255, 255, 0.45);
-  font-family: var(--mono);
-  display: none;
+/* Screen 2 Bottom Action Pills (like "Seus stories" / "Amigos Pr..." / Blue ">") */
+.editor-bottom-bar {
+  gap: 10px;
+  padding: 0 14px env(safe-area-inset-bottom);
 }
 
-/* Translucent Sliding Bottom Sheets */
+.ig-pill-action {
+  flex: 1;
+  height: 44px;
+  border-radius: 999px;
+  background: #1f1f21;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.ig-pill-action:active {
+  background: #2c2c2e;
+}
+
+.ig-next-circle {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--ig-blue);
+  border: none;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(76, 110, 245, 0.45);
+}
+
+.ig-next-circle:active {
+  transform: scale(0.94);
+}
+
+/* ============================================================
+   TRANSLUCENT BOTTOM SHEETS
+   ============================================================ */
 .bottom-sheet {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 20;
+  z-index: 25;
   background: var(--glass-strong);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--glass-border);
-  border-radius: 22px 22px 0 0;
-  padding: 12px 14px calc(16px + env(safe-area-inset-bottom));
-  max-height: 62%;
+  border-radius: 20px 20px 0 0;
+  padding: 12px 14px 16px;
+  max-height: 66%;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  animation: sheetUp 0.2s ease-out;
+  animation: sheetUp 0.18s ease-out;
 }
 
 .bottom-sheet[hidden] {
@@ -672,17 +731,23 @@ select {
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+.sheet-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .sheet-title {
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: var(--amber);
 }
 
 .done-btn {
-  background: var(--amber);
-  color: #14110e;
+  background: #fff;
+  color: #000;
   border: none;
   border-radius: 999px;
   padding: 5px 14px;
@@ -696,10 +761,13 @@ select {
   flex-direction: column;
   gap: 10px;
   overflow-y: auto;
-  padding-right: 2px;
 }
 
-/* Form & Controls inside Bottom Sheets */
+.editor-carousel {
+  padding: 4px 2px;
+}
+
+/* Form Controls */
 .primary-btn {
   background: var(--amber);
   color: #14110e;
@@ -713,17 +781,12 @@ select {
   cursor: pointer;
 }
 
-.compact-btn {
-  padding: 6px 11px;
-  font-size: 10px;
-}
-
 .secondary-btn {
   background: var(--panel-2);
   color: var(--amber);
   border: 1px solid var(--glass-border);
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 5px 10px;
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 600;
@@ -732,7 +795,7 @@ select {
 
 .danger-btn {
   color: var(--red);
-  padding: 6px 9px;
+  padding: 5px 9px;
 }
 
 .row-grid {
@@ -763,8 +826,8 @@ select {
 select,
 textarea {
   width: 100%;
-  background: rgba(255, 255, 255, 0.09);
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
   border: 1px solid var(--glass-border);
   border-radius: 9px;
   padding: 7px 9px;
@@ -774,7 +837,7 @@ textarea {
 
 select option {
   background: #1b1917;
-  color: #f3eee6;
+  color: #fff;
 }
 
 textarea {
@@ -793,7 +856,6 @@ textarea {
   align-items: center;
   font-family: var(--mono);
   font-size: 9.5px;
-  letter-spacing: 0.05em;
   color: var(--muted);
 }
 
@@ -808,7 +870,6 @@ input[type="range"] {
   cursor: pointer;
 }
 
-/* Text Layer Controls */
 .layers-header {
   display: flex;
   align-items: center;
@@ -863,14 +924,14 @@ input[type="range"] {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.25);
+  border: 2px solid rgba(255, 255, 255, 0.28);
   cursor: pointer;
   padding: 0;
 }
 
 .color-dot.active {
   border-color: var(--amber);
-  box-shadow: 0 0 0 2px rgba(240, 168, 48, 0.4);
+  box-shadow: 0 0 0 2px rgba(240, 168, 48, 0.45);
   transform: scale(1.1);
 }
 
@@ -884,7 +945,7 @@ input[type="range"] {
   justify-content: center;
   font-family: var(--mono);
   font-size: 13px;
-  color: var(--text);
+  color: #fff;
   cursor: pointer;
   background: var(--panel-2);
 }
@@ -892,24 +953,18 @@ input[type="range"] {
 .preset-chips {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px;
 }
 
 .chip {
   background: var(--panel-2);
-  color: var(--text);
+  color: #fff;
   border: 1px solid var(--glass-border);
   border-radius: 999px;
   padding: 5px 10px;
   font-family: var(--mono);
   font-size: 10px;
   cursor: pointer;
-}
-
-.chip:active {
-  border-color: var(--amber);
-  color: var(--amber);
 }
 
 .cube-hint {
@@ -922,6 +977,12 @@ input[type="range"] {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+}
+
+.toggle-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .toggle-item {
