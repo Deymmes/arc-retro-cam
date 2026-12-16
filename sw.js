@@ -4,7 +4,7 @@
  * while always fetching the latest version when online.
  */
 
-const CACHE_NAME = "arc79-pwa-v5";
+const CACHE_NAME = "arc79-pwa-v6";
 const CORE_ASSETS = [
   "./",
   "./index.html",

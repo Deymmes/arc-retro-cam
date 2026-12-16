@@ -316,6 +316,8 @@
         let downY = 0;
         let moved = false;
 
+        btn.addEventListener("contextmenu", (e) => e.preventDefault());
+
         btn.addEventListener("pointerdown", (e) => {
           downX = e.clientX;
           downY = e.clientY;
@@ -1356,7 +1358,9 @@
     ];
     const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
 
-    mediaRecorder = new MediaRecorder(activeStream, mimeType ? { mimeType } : undefined);
+    const recOpts = { videoBitsPerSecond: 6000000 };
+    if (mimeType) recOpts.mimeType = mimeType;
+    mediaRecorder = new MediaRecorder(activeStream, recOpts);
     mediaRecorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) recordedChunks.push(e.data);
     };
@@ -1367,7 +1371,7 @@
       openVideoInEditor(url, wasFront);
     };
 
-    mediaRecorder.start(200);
+    mediaRecorder.start();
     recordStartTime = Date.now();
     btnMainShutter.classList.add("recording");
     recordingBadge.hidden = false;
@@ -1441,7 +1445,11 @@
   function exportEditedVideo(preferShare) {
     isExportingVideo = true;
     exportProgress.hidden = false;
-    exportProgressText.textContent = "Renderizando Story...";
+    exportProgressText.textContent = "Preparando vídeo...";
+
+    // Resume Web Audio synchronously inside user tap gesture
+    audioEngine.ensureContext();
+    audioEngine.attachVideoElement(sourceVideo);
 
     const chunks = [];
     const canvasStream = glCanvas.captureStream(30);
@@ -1449,6 +1457,7 @@
     if (mixedAudio) canvasStream.addTrack(mixedAudio);
 
     const mimeCandidates = [
+      "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
       "video/mp4;codecs=avc1",
       "video/mp4",
       "video/webm;codecs=vp9,opus",
@@ -1456,36 +1465,80 @@
       "video/webm",
     ];
     const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
-    const exporter = new MediaRecorder(canvasStream, mimeType ? { mimeType } : undefined);
+    const recOpts = { videoBitsPerSecond: 6000000 };
+    if (mimeType) recOpts.mimeType = mimeType;
+    const exporter = new MediaRecorder(canvasStream, recOpts);
+
+    let exportStarted = false;
+    let progressTimer = null;
 
     exporter.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunks.push(e.data);
     };
 
     exporter.onstop = () => {
+      clearInterval(progressTimer);
+      canvasStream.getVideoTracks().forEach((t) => t.stop());
       isExportingVideo = false;
       exportProgress.hidden = true;
       sourceVideo.loop = true;
       sourceVideo.play().catch(() => {});
 
-      const actualMime = exporter.mimeType || "video/webm";
+      const actualMime = exporter.mimeType || mimeType || "video/webm";
       const ext = actualMime.includes("mp4") ? "mp4" : "webm";
       const blob = new Blob(chunks, { type: actualMime });
       deliverFile(blob, `arc79-story-${Date.now()}.${ext}`, actualMime, preferShare);
     };
 
     const finishExport = () => {
+      if (!exportStarted) return;
       sourceVideo.removeEventListener("ended", finishExport);
-      if (exporter.state === "recording") exporter.stop();
+      if (exporter.state === "recording") {
+        // Small tail buffer so the final frames flush cleanly before stopping
+        setTimeout(() => {
+          if (exporter.state === "recording") exporter.stop();
+        }, 120);
+      }
+    };
+
+    const beginCaptureFromStart = () => {
+      if (exportStarted) return;
+      exportStarted = true;
+      sourceVideo.addEventListener("ended", finishExport);
+
+      // Single-pass recording without small timeslice avoids truncated MP4/WebM duration bugs
+      exporter.start();
+      sourceVideo.play().catch(() => {
+        if (exporter.state === "recording") exporter.stop();
+      });
+
+      const startMs = Date.now();
+      progressTimer = setInterval(() => {
+        const cur = Math.floor(sourceVideo.currentTime || (Date.now() - startMs) / 1000);
+        const total = Number.isFinite(sourceVideo.duration) ? Math.floor(sourceVideo.duration) : 0;
+        exportProgressText.textContent =
+          total > 0 ? `Renderizando ${cur}s / ${total}s...` : `Renderizando ${cur}s...`;
+      }, 200);
     };
 
     sourceVideo.pause();
     sourceVideo.loop = false;
-    sourceVideo.currentTime = 0;
-    sourceVideo.addEventListener("ended", finishExport);
 
-    exporter.start(200);
-    sourceVideo.play().catch(() => finishExport());
+    if (sourceVideo.currentTime > 0.05) {
+      let seekHandled = false;
+      const onSeeked = () => {
+        if (seekHandled) return;
+        seekHandled = true;
+        sourceVideo.removeEventListener("seeked", onSeeked);
+        beginCaptureFromStart();
+      };
+      sourceVideo.addEventListener("seeked", onSeeked);
+      sourceVideo.currentTime = 0;
+      // Safety fallback in case browser doesn't fire seeked
+      setTimeout(onSeeked, 700);
+    } else {
+      beginCaptureFromStart();
+    }
   }
 
   btnDownloadExport.addEventListener("click", () => exportCurrentMedia(false));

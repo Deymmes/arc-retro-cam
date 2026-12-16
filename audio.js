@@ -41,6 +41,16 @@ class RetroAudioEngine {
       this.ambientGain.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
       this.masterGain.connect(this.recordDest);
+
+      // Inaudible keep-alive clock (-100dB) so Chromium MediaRecorder never stalls
+      // waiting for audio frames when ambient sound is off or video is quiet.
+      const keepAliveOsc = this.ctx.createOscillator();
+      const keepAliveGain = this.ctx.createGain();
+      keepAliveOsc.frequency.value = 30;
+      keepAliveGain.gain.value = 0.00001;
+      keepAliveOsc.connect(keepAliveGain);
+      keepAliveGain.connect(this.recordDest);
+      keepAliveOsc.start();
     }
     if (this.ctx.state === "suspended") {
       this.ctx.resume();
